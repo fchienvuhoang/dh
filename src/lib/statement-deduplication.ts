@@ -56,14 +56,23 @@ export function newStatementRows<T extends ComparableStatementRow>(rows: T[], ex
     if (exactDuplicates.has(row)) return false;
     const mbKey = mbIdentity(row);
     const mbCandidates = mbKey ? mbMatches.get(mbKey) : undefined;
-    const mbIndex = mbCandidates?.findIndex((match) => row.detail.startsWith("MBPDF-") !== match.detail.startsWith("MBPDF-")) ?? -1;
-    if (mbCandidates && mbIndex >= 0) { mbCandidates.splice(mbIndex, 1); return false; }
+    const mbIndex = mbCandidates?.findIndex((match) => {
+      if (consumed.has(match)) return false;
+      const pdf = row.detail.startsWith("MBPDF-");
+      const existingPdf = match.detail.startsWith("MBPDF-");
+      if (pdf !== existingPdf) return true;
+      // PDF text extraction can move spaces between repeated exports. Generic
+      // MB references may recur, so require the exact time and normalized text.
+      return pdf && existingPdf && row.transactionDate.getTime() === match.transactionDate.getTime()
+        && compactTransferText(row.description) === compactTransferText(match.description);
+    }) ?? -1;
+    if (mbCandidates && mbIndex >= 0) { consumed.add(mbCandidates.splice(mbIndex, 1)[0]); return false; }
     const key = identity(row);
     if (key === null) return true;
     const matches = byIdentity.get(key);
-    const index = matches?.findIndex((match) => isPdfFallbackReference(row.detail) || isPdfFallbackReference(match.detail)) ?? -1;
+    const index = matches?.findIndex((match) => !consumed.has(match) && (isPdfFallbackReference(row.detail) || isPdfFallbackReference(match.detail))) ?? -1;
     if (!matches || index < 0) return true;
-    matches.splice(index, 1);
+    consumed.add(matches.splice(index, 1)[0]);
     return false;
   });
 }

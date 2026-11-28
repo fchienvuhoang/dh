@@ -37,3 +37,20 @@ test("MB PDF and Excel deduplicate by bank reference, local date and direction e
   assert.equal(newStatementRows([pdf],[excel],"other-bank").length,1);
   assert.equal(newStatementRows([{...pdf,creditAmount:101}],[excel],"mb").length,1);
 });
+
+test("repeated MB PDFs match despite extracted spacing but preserve distinct payments", () => {
+  const base = { accountId: "mb", transactionDate: new Date("2026-11-26T05:28:00Z"), description: "Tat toan TK: 7301647069652", debitAmount: 4750000, creditAmount: 0, balanceAfter: null,
+    detail: `MBPDF-123-ONLINE.AC.CLOSURE-7301647069652-${"a".repeat(64)}` };
+  const repeated = { ...base, description: "Tat toan TK:7301647069652", detail: base.detail.replace("a".repeat(64), "b".repeat(64)) };
+  assert.equal(newStatementRows([repeated], [base], "mb").length, 0);
+  assert.equal(newStatementRows([base], [repeated], "mb").length, 0);
+  for (const row of [
+    { ...repeated, transactionDate: new Date("2026-11-26T05:29:00Z") },
+    { ...repeated, description: "Tat toan TK:7301647069653" },
+    { ...repeated, debitAmount: 4750001 },
+    { ...repeated, debitAmount: 0, creditAmount: 4750000 },
+    { ...repeated, detail: repeated.detail.replace("CLOSURE", "OTHER") },
+  ]) assert.equal(newStatementRows([row], [base], "mb").length, 1);
+  assert.equal(newStatementRows([repeated], [base], "other-account").length, 1);
+  assert.equal(newStatementRows([repeated, { ...repeated, detail: repeated.detail.replace("b".repeat(64), "c".repeat(64)) }], [base], "mb").length, 1);
+});
