@@ -21,8 +21,9 @@ const statusClassNames = {
   COMPLETED: "border-[#dbc7d1] bg-[#fbf6f8] text-[#725967]",
 };
 
-export function PublicCampaignView({ data }: { data: PublicCampaignData }) {
+export function PublicCampaignView({ data, showAccounting = true }: { data: PublicCampaignData; showAccounting?: boolean }) {
   const isMetta = data.bankName === "MBBANK";
+  const showMettaAccounting = isMetta && showAccounting;
   const [query, setQuery] = useState("");
   const [selectedTransaction, setSelectedTransaction] = useState<PublicCampaignTransaction | null>(null);
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
@@ -101,7 +102,7 @@ export function PublicCampaignView({ data }: { data: PublicCampaignData }) {
               ) : null}
             </div>
 
-            <section className="overflow-hidden rounded-lg border border-[#d79bb8] bg-white/95 shadow-lg shadow-[#4c173b]/12" aria-label="Tổng quan tịnh tài">
+            {showAccounting ? <section className="overflow-hidden rounded-lg border border-[#d79bb8] bg-white/95 shadow-lg shadow-[#4c173b]/12" aria-label="Tổng quan tịnh tài">
               <div className="bg-[#4c173b] px-5 py-5 text-white sm:px-6">
                 <p className="text-xs font-semibold uppercase text-[#f2c5d8]">{isMetta ? "Quỹ thiện pháp hiện còn" : "Tịnh tài hiện còn"}</p>
                 <p className="mt-2 break-words text-3xl font-bold leading-tight sm:text-4xl">{money(data.balance)}</p>
@@ -116,7 +117,7 @@ export function PublicCampaignView({ data }: { data: PublicCampaignData }) {
                 Theo dõi từ {dateOnly(data.trackingFrom)} · Số dư chuyển sang: <strong>{money(data.openingBalance)}</strong>
               </div> : null}
               {isMetta ? <p className="border-t border-emerald-100 px-4 py-3 text-xs leading-5 text-emerald-900">Chỉ tổng hợp giao dịch thuộc thiện pháp này. Quỹ hiện còn = số dư chuyển sang + tổng thu − tổng chi. Tổng chi gồm khoản hoàn lại.</p> : null}
-            </section>
+            </section> : null}
           </div>
 
           {!isMetta ? <div className="mt-5 flex max-w-3xl items-start gap-2 border-l-2 border-[#b94f79] pl-3 text-xs leading-5 text-[#624b59]">
@@ -176,7 +177,7 @@ export function PublicCampaignView({ data }: { data: PublicCampaignData }) {
               </span>
               <div className="min-w-0">
                 <h2 className="text-lg font-bold leading-6 text-[#4a1838]">
-                  {isMetta ? "Thu/chi thiện pháp" : "Phương danh thí chủ hùn phước"}
+                  {showMettaAccounting ? "Thu/chi thiện pháp" : "Phương danh thí chủ hùn phước"}
                 </h2>
                 <p className="mt-1 text-xs text-[#78636f]">
                   {filteredTransactions.length.toLocaleString("vi-VN")} / {data.transactions.length.toLocaleString("vi-VN")} giao dịch công khai
@@ -188,8 +189,8 @@ export function PublicCampaignView({ data }: { data: PublicCampaignData }) {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder={isMetta ? "Tìm phương danh hoặc nội dung thu/chi" : "Tìm theo phương danh hoặc nội dung"}
-                aria-label={isMetta ? "Tìm giao dịch thu chi thiện pháp" : "Tìm phương danh thí chủ"}
+                placeholder={showMettaAccounting ? "Tìm phương danh hoặc nội dung thu/chi" : "Tìm theo phương danh hoặc nội dung"}
+                aria-label={showMettaAccounting ? "Tìm giao dịch thu chi thiện pháp" : "Tìm phương danh thí chủ"}
                 className="min-h-10 w-full rounded-md border border-[#e4b2c8] bg-[#fffafd] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#b63f70] focus:ring-2 focus:ring-[#f8dce8]"
               />
             </div>
@@ -213,7 +214,7 @@ export function PublicCampaignView({ data }: { data: PublicCampaignData }) {
                 <thead className="sticky top-0 bg-[#fff1f6] text-xs uppercase text-[#684e5b]">
                   <tr>
                     <th className="px-4 py-3">Ngày</th>
-                    <th className="px-4 py-3">{isMetta ? "Nội dung thu/chi" : "Phương danh thí chủ hùn phước"}</th>
+                    <th className="px-4 py-3">{showMettaAccounting ? "Nội dung thu/chi" : "Phương danh thí chủ hùn phước"}</th>
                     <th className="px-4 py-3">Loại</th>
                     <th className="px-4 py-3 text-right">Số tiền</th>
                   </tr>
