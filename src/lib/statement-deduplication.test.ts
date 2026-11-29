@@ -54,3 +54,19 @@ test("repeated MB PDFs match despite extracted spacing but preserve distinct pay
   assert.equal(newStatementRows([repeated], [base], "other-account").length, 1);
   assert.equal(newStatementRows([repeated, { ...repeated, detail: repeated.detail.replace("b".repeat(64), "c".repeat(64)) }], [base], "mb").length, 1);
 });
+
+test("MB FT references identify re-exported PDFs despite changed sender prefixes", () => {
+  const original = { accountId: "mb", transactionDate: new Date("2026-11-27T03:48:00Z"), description: "NGUYEN THI HANH GD CHI VA GD BAN NGUYEN TIEN HUNG H UN PHUOC", debitAmount: 0, creditAmount: 600000, balanceAfter: null,
+    detail: `MBPDF-123-FT26331460080015-${"a".repeat(64)}` };
+  const repeated = { ...original, description: "GD CHI VA GD BAN NGUYEN TIEN HUNG HUN PHUOC", detail: original.detail.replace("a".repeat(64), "b".repeat(64)) };
+  assert.equal(newStatementRows([repeated], [original], "mb").length, 0);
+  assert.equal(newStatementRows([original], [repeated], "mb").length, 0);
+  for (const row of [
+    { ...repeated, detail: repeated.detail.replace("FT26331460080015", "FT26331460080016") },
+    { ...repeated, transactionDate: new Date("2026-11-28T03:48:00Z") },
+    { ...repeated, creditAmount: 600001 },
+    { ...repeated, debitAmount: 600000, creditAmount: 0 },
+  ]) assert.equal(newStatementRows([row], [original], "mb").length, 1);
+  assert.equal(newStatementRows([repeated], [original], "other-account").length, 1);
+  assert.equal(newStatementRows([repeated, { ...repeated, detail: repeated.detail.replace("b".repeat(64), "c".repeat(64)) }], [original], "mb").length, 1);
+});

@@ -61,6 +61,9 @@ export function newStatementRows<T extends ComparableStatementRow>(rows: T[], ex
       const pdf = row.detail.startsWith("MBPDF-");
       const existingPdf = match.detail.startsWith("MBPDF-");
       if (pdf !== existingPdf) return true;
+      // FT is the bank's transaction number. Sender prefixes and wrapping can
+      // change across PDF exports without changing that transaction.
+      if (pdf && existingPdf && /^MBPDF-\d+-FT\d+-[a-f0-9]{64}$/.test(row.detail)) return true;
       // PDF text extraction can move spaces between repeated exports. Generic
       // MB references may recur, so require the exact time and normalized text.
       return pdf && existingPdf && row.transactionDate.getTime() === match.transactionDate.getTime()
