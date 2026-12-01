@@ -6,7 +6,14 @@ type StatementExpense = { transactionDate: string; description: string; amount: 
 
 
 const statementGreeting = "KÍNH CHÚC QUÝ VỊ AN VUI TRONG CHÁNH PHÁP.";
-const statementBlessings = ["🌺 Sādhu! Sādhu! Sādhu!"];
+const statementBlessings = [
+  "🌺 Sādhu! Sādhu! Sādhu!",
+  "Lành thay! Lành thay! Lành thay!",
+  "🌺 Idaṃ me puññaṃ nibbānassa paccayo hotu.",
+  "Nguyện phước báu này của tôi là duyên lành đưa đến Niết-bàn.",
+  "🌺 Buddhasāsanaṃ ciraṃ tiṭṭhatu.",
+  "Nguyện Giáo pháp của Đức Phật trường tồn lâu dài.",
+];
 
 export function buildCampaignStatement(campaign: CampaignSummary, expenses: StatementExpense[] = [], bodyOnly = false) {
   const date = vietnamDate(new Date());
