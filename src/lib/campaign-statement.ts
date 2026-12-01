@@ -5,41 +5,10 @@ import { normalizeTransferText } from "@/lib/text";
 type StatementExpense = { transactionDate: string; description: string; amount: number };
 
 
-const statementIntroductions = [
-  "Dhamma Group xin kính gửi đến quý vị bản cập nhật sao kê của thiện pháp",
-  "Chúng con xin phép cập nhật thông tin tịnh tài của thiện pháp",
-  "Dhamma Group trân trọng gửi quý vị phần tổng hợp minh bạch của thiện pháp",
-  "Kính mời quý vị cùng theo dõi thông tin thu chi mới nhất của thiện pháp",
-  "Chúng con xin được chia sẻ bản cập nhật tịnh tài dành cho thiện pháp",
-];
-
-const statementGreeting =
-  "KÍNH CHÚC QUÝ VỊ NGÀY MỚI AN VUI TRONG CHÁNH PHÁP, THUẬN DUYÊN TẠO CÁC THIỆN NGHIỆP, VUN BỒI VÀ LÀM VIÊN MÃN CÁC PĀRAMĪ.";
-
-const statementTotals = [
-  "Tính đến hôm nay, tổng tịnh tài quý vị đã cùng phát tâm hùn phước là:",
-  "Tổng số tịnh tài được ghi nhận đến thời điểm cập nhật là:",
-  "Đến ngày hôm nay, thiện pháp đã nhận được tổng tịnh tài hùn phước:",
-  "Số tịnh tài quý vị đồng phát tâm đóng góp hiện được ghi nhận là:",
-  "Tổng tịnh tài đã được cập nhật minh bạch đến hôm nay là:",
-];
-
-const statementLinkInvitations = [
-  "Kính mời quý vị xem danh sách giao dịch và thông tin chi tiết tại:",
-  "Toàn bộ số liệu được công khai tại đường dẫn dưới đây, kính mời quý vị theo dõi:",
-  "Quý vị có thể kiểm tra phần sao kê minh bạch và các giao dịch tại:",
-  "Thông tin chi tiết của từng khoản tịnh tài được cập nhật tại:",
-  "Kính mời quý vị cùng theo dõi bản sao kê công khai qua đường dẫn:",
-];
-
-const statementBlessings = [
-  "🌺 Sādhu! Sādhu! Sādhu! — Lành thay! Lành thay! Lành thay!",
-  "🌺 Idaṃ me puññaṃ nibbānassa paccayo hotu. — Nguyện phước báu này của tôi là duyên lành đưa đến Niết-bàn.",
-  "🌺 Buddhasāsanaṃ ciraṃ tiṭṭhatu. — Nguyện Giáo pháp của Đức Phật trường tồn lâu dài.",
-];
+const statementGreeting = "KÍNH CHÚC QUÝ VỊ AN VUI TRONG CHÁNH PHÁP.";
+const statementBlessings = ["🌺 Sādhu! Sādhu! Sādhu!"];
 
 export function buildCampaignStatement(campaign: CampaignSummary, expenses: StatementExpense[] = [], bodyOnly = false) {
-  const variant = hashText(campaign.code) % statementIntroductions.length;
   const date = vietnamDate(new Date());
   const code = campaign.code.toLocaleUpperCase("vi-VN");
   const name = campaign.name.trim().replace(/[.。]+$/, "").toLocaleUpperCase("vi-VN");
@@ -47,7 +16,7 @@ export function buildCampaignStatement(campaign: CampaignSummary, expenses: Stat
 
   if (campaign.bankName !== "MBBANK" && campaign.code.toLocaleLowerCase("vi-VN") === "tp04") {
     return [
-      ...(!bodyOnly ? [`🏦 CẬP NHẬT SAO KÊ THIỆN PHÁP ${code} · ${date}`, `🌺 ${name}`, ""] : []),
+      ...(!bodyOnly ? [`🏦 SAO KÊ ${code} · ${date}`, `🌺 ${name}`, ""] : []),
       `💰 Tổng hùn phước: ${money(campaign.income)}`,
       `💝 Tổng cúng dường: ${money(campaign.expenses)}`,
       `🌿 Tịnh tài hiện tại: ${money(campaign.balance)}`,
@@ -56,20 +25,20 @@ export function buildCampaignStatement(campaign: CampaignSummary, expenses: Stat
       ...expenses.map((expense, index) =>
         `${index + 1}. ${shortVietnamDate(expense.transactionDate)} · ${money(expense.amount)} – ${formatTp04ExpenseDescription(expense.description)}`,
       ),
-      `🔎 Xem chi tiết: ${publicUrl}`,
+      `🔎 Chi tiết: ${publicUrl}`,
       ...(!bodyOnly ? ["", ...statementBlessings] : []),
     ].join("\n");
   }
 
   return [
     ...(!bodyOnly ? [
-      `🏦 CẬP NHẬT SAO KÊ THIỆN PHÁP ${code} · ${date}`, "", statementGreeting,
-      `🙏 ${statementIntroductions[variant].replaceAll("Dhamma Group", campaign.bankName === "MBBANK" ? "Metta" : "Dhamma Group")} ${code}: ${name}`, "",
+      `🏦 SAO KÊ ${code} · ${date}`,
+      `🙏 ${campaign.bankName === "MBBANK" ? "Metta" : "Dhamma Group"} · ${name}`, "",
     ] : []),
     ...((campaign.openingBalance ?? 0) > 0 ? [`🌿 Số dư chuyển sang: ${money(campaign.openingBalance!)}`] : []),
-    `💰 ${statementTotals[variant]} ${money(campaign.income)}`,
+    `💰 Tổng hùn phước: ${money(campaign.income)}`,
     ...((campaign.openingBalance ?? 0) > 0 ? [`🌿 Tịnh tài hiện tại: ${money(campaign.balance)}`] : []),
-    `🔎 ${statementLinkInvitations[variant]} ${publicUrl}`,
+    `🔎 Chi tiết: ${publicUrl}`,
     ...(!bodyOnly ? ["", ...statementBlessings] : []),
   ].join("\n");
 }
@@ -123,11 +92,6 @@ export function shortVietnamDate(value: string) {
   }).format(new Date(value));
 }
 
-function hashText(value: string) {
-  return [...value].reduce((hash, character) => ((hash * 31) + character.charCodeAt(0)) >>> 0, 0);
-}
-
-
 function publicCampaignPath(code: string) {
   return `/thien-phap/${encodeURIComponent(code)}`;
 }
@@ -146,9 +110,9 @@ export function buildCombinedCampaignStatement(campaigns: CampaignSummary[], ids
   const selected = selectedStatementCampaigns(campaigns, ids);
   if (!selected.length) return "";
   return [
-    `🏦 CẬP NHẬT SAO KÊ TỔNG HỢP ${selected.map((campaign) => campaign.code.toLocaleUpperCase("vi-VN")).join(" · ")} · ${vietnamDate(new Date())}`,
+    `🏦 SAO KÊ TỔNG HỢP ${selected.map((campaign) => campaign.code.toLocaleUpperCase("vi-VN")).join(" · ")} · ${vietnamDate(new Date())}`,
     "", statementGreeting,
-    `🙏 ${selected[0].bankName === "MBBANK" ? "Metta" : "Dhamma Group"} xin kính gửi quý vị bản cập nhật sao kê của ${selected.length} thiện pháp:`, "",
+    `🙏 ${selected[0].bankName === "MBBANK" ? "Metta" : "Dhamma Group"} cập nhật sao kê của ${selected.length} thiện pháp:`, "",
     ...selected.flatMap((campaign, index) => [
       `${index + 1}. ${campaign.code.toLocaleUpperCase("vi-VN")} — ${campaign.name.trim().toLocaleUpperCase("vi-VN")}`,
       buildCampaignStatement(campaign, [...(expensesById[campaign.id] ?? [])].sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()), true), "",
