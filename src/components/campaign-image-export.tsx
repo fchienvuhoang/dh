@@ -38,22 +38,37 @@ async function stampImage(file: File, label: string): Promise<Blob> {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Trình duyệt không hỗ trợ xử lý ảnh.");
-    const fontSize = Math.max(1, Math.round(width * 0.028));
-    const padding = Math.max(1, Math.round(width * 0.035));
-    const font = `600 ${fontSize}px Arial, sans-serif`;
-    context.font = font;
-    const lines = wrapText(context, label, width - padding * 2);
-    const lineHeight = Math.ceil(fontSize * 1.5);
+    const padding = Math.max(1, Math.round(Math.min(width, height) * 0.04));
+    let fontSize = Math.max(1, Math.round(Math.min(width * 0.055, height * 0.12)));
+    let lines: string[];
+    let lineHeight: number;
+    do {
+      context.font = `700 ${fontSize}px Arial, sans-serif`;
+      lines = wrapText(context, label, width - padding * 2);
+      lineHeight = fontSize * 1.3;
+      if (lines.length * lineHeight <= height * 0.35 || fontSize <= 1) break;
+      fontSize = Math.max(1, Math.floor(fontSize * 0.9));
+    } while (true);
     canvas.width = width;
-    canvas.height = height + padding * 2 + lines.length * lineHeight;
+    canvas.height = height;
     context.drawImage(bitmap, 0, 0, width, height);
-    context.fillStyle = "#4c173b";
-    context.fillRect(0, height, width, canvas.height - height);
-    context.font = font;
+    context.font = `700 ${fontSize}px Arial, sans-serif`;
+    context.globalAlpha = 0.85;
     context.fillStyle = "#ffffff";
+    context.strokeStyle = "rgba(0, 0, 0, 0.65)";
+    context.lineWidth = Math.max(1, fontSize * 0.06);
+    context.lineJoin = "round";
+    context.shadowColor = "rgba(0, 0, 0, 0.75)";
+    context.shadowBlur = fontSize * 0.15;
+    context.shadowOffsetY = fontSize * 0.04;
     context.textAlign = "center";
     context.textBaseline = "middle";
-    lines.forEach((line, index) => context.fillText(line, width / 2, height + padding + lineHeight * (index + 0.5)));
+    const textTop = height - padding - lines.length * lineHeight;
+    lines.forEach((line, index) => {
+      const y = textTop + lineHeight * (index + 0.5);
+      context.strokeText(line, width / 2, y);
+      context.fillText(line, width / 2, y);
+    });
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob(
       (blob) => blob ? resolve(blob) : reject(new Error("Không thể xuất ảnh. Vui lòng thử lại.")), "image/png",
     ));
@@ -128,7 +143,7 @@ export function CampaignImageExport({ code, name }: Props) {
 
   return <section className="rounded-md border border-[#e3c8d4] bg-[#fffafb] p-4">
     <h3 className="text-sm font-semibold text-[#4c173b]">Chèn tên thiện pháp vào ảnh</h3>
-    <p className="mt-1 break-words text-xs leading-5 text-zinc-600">Tự thêm “{label}” vào dải màu dưới mỗi ảnh. Chọn nhiều ảnh JPG, PNG hoặc WebP, tối đa 20 MB/ảnh. Ảnh xuất PNG, cạnh dài ảnh gốc tối đa 2.560 px.</p>
+    <p className="mt-1 break-words text-xs leading-5 text-zinc-600">Tự chèn watermark “{label}” bằng chữ trắng lớn, hơi trong suốt, có viền và bóng ở phần dưới ảnh. Chọn nhiều ảnh JPG, PNG hoặc WebP, tối đa 20 MB/ảnh. Ảnh xuất PNG, cạnh dài tối đa 2.560 px.</p>
     <p className="mt-1 text-xs text-zinc-500">Ảnh chỉ được xử lý trên thiết bị và sẽ mất khỏi danh sách khi đóng cửa sổ này. Hãy tải ảnh về sau khi xử lý.</p>
     <div className="mt-3 flex flex-wrap items-center gap-2">
       <label className={`inline-flex min-h-10 items-center gap-2 rounded-md bg-[#6b2349] px-3 py-2 text-sm font-medium text-white ${busy ? "opacity-50" : "cursor-pointer"}`}>
