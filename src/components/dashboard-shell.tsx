@@ -2,6 +2,7 @@
 
 import { publicBankOrigin } from "@/lib/bank-scope";
 import { AppLoading } from "@/components/app-loading";
+import { CampaignImageExport } from "@/components/campaign-image-export";
 
 import {
   AlertCircle,
@@ -2293,6 +2294,7 @@ function CampaignModal({
 
           {TRANSFER_BILLS_ENABLED && campaign ? <CampaignBillManager campaign={campaign} /> : null}
           {campaign ? <CampaignStatementTemplate campaign={campaign} /> : null}
+          {campaign ? <CampaignImageExport key={`${campaign.id}-${campaign.code}-${campaign.name}`} code={campaign.code} name={campaign.name} /> : null}
 
           <div className="flex flex-col-reverse gap-3 border-t border-zinc-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
             {campaign ? (
