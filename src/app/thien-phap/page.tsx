@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ArrowDown, ArrowUpRight, HeartHandshake, Sprout } from "lucide-react";
 import Link from "next/link";
 import { TransferSyntax } from "@/components/transfer-syntax";
-import { PublicPageNav, PublicPageFooter } from "@/components/public-page-chrome";
+import { PublicPageFooter } from "@/components/public-page-chrome";
 import { getCachedActivePublicCampaigns } from "@/lib/public-campaign";
 
 export const metadata: Metadata = {
@@ -19,7 +19,6 @@ export default async function ActiveCampaignsPage() {
 
   return (
     <div className={`public-site public-directory ${isMetta ? "metta-public" : "dhamma-public"}`}>
-      <PublicPageNav isMetta={isMetta} />
       <header className="public-directory-hero">
         <div className="public-directory-intro">
           <p className="public-eyebrow"><Sprout size={16} /> THIỆN TÂM KẾT NỐI</p>

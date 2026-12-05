@@ -2,7 +2,7 @@
 
 import { CircleCheck, Copy, Download, HeartHandshake, Info, Link2, Loader2, Search, X } from "lucide-react";
 import Image from "next/image";
-import { PublicPageNav, PublicPageFooter } from "@/components/public-page-chrome";
+import { PublicPageFooter } from "@/components/public-page-chrome";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PublicCampaignData, PublicCampaignTransaction } from "@/lib/public-campaign";
@@ -44,7 +44,6 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
 
   return (
     <div className={`${isMetta ? "metta-public " : "dhamma-public "}public-site min-h-screen text-[#2d1726]`}>
-      <PublicPageNav isMetta={isMetta} detail />
       <header
         className="public-campaign-hero relative isolate overflow-hidden border-b border-[#dba8bf] bg-[#f7eaf0]"
       >
