@@ -1,9 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { newStatementRows } from "./statement-deduplication";
+import { newStatementRows, statementReference } from "./statement-deduplication";
 
 const original = { accountId: "account", detail: "19800000000\\DDA", transactionDate: new Date("2026-10-31T12:00:00Z"), description: "Thanh toan tu dong no lai chi tieu TK 19800000000 - So tien 42381 VND", debitAmount: 42381, creditAmount: 0, balanceAfter: 123772161 };
 const pdf = { ...original, detail: "TCB-PDF-generated", description: original.description.replace("chi tieu", "chi  tieu") };
+
+test("recurring DDA payments get distinct stable keys and still match legacy and PDF imports", () => {
+  const next = { ...original, transactionDate: new Date("2026-12-02T05:00:00Z"), description: "Thanh toan tu dong no lai chi tieu TK 19800000000 - So tien 15545 VND", debitAmount: 15545, balanceAfter: 16125979 };
+  const canonical = { ...original, detail: statementReference(original, "account-number") };
+  const nextCanonical = { ...next, detail: statementReference(next, "account-number") };
+  assert.notEqual(canonical.detail, nextCanonical.detail);
+  assert.equal(statementReference(canonical, "account-number"), canonical.detail);
+  assert.notEqual(statementReference(next, "other-account"), nextCanonical.detail);
+  assert.equal(newStatementRows([next], [original], "account").length, 1);
+  assert.equal(newStatementRows([nextCanonical], [original], "account").length, 1);
+  assert.equal(newStatementRows([canonical], [original], "account").length, 0);
+  assert.equal(newStatementRows([original], [canonical], "account").length, 0);
+  assert.equal(newStatementRows([canonical], [pdf], "account").length, 0);
+  assert.equal(newStatementRows([pdf], [canonical], "account").length, 0);
+  assert.equal(newStatementRows([nextCanonical], [nextCanonical], "account").length, 0);
+});
 
 test("same fee imported across Excel and PDF is skipped in both directions", () => {
   assert.equal(newStatementRows([pdf], [original], "account").length, 0);

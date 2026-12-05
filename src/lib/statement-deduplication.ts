@@ -1,4 +1,5 @@
 import { compactTransferText } from "@/lib/text";
+import { createHash } from "node:crypto";
 
 type ComparableStatementRow = {
   detail: string;
@@ -23,6 +24,18 @@ function identity(row: ComparableStatementRow) {
   ]);
 }
 
+export function isRecurringBankReference(detail: string) {
+  return /\\DDA$/i.test(detail) || detail.startsWith("TCB-DDA-");
+}
+
+// DDA identifies an account, not an individual payment. Keep the original
+// reference in raw data while giving each payment a stable unique key.
+export function statementReference(row: ComparableStatementRow, accountNumber: string) {
+  if (!/\\DDA$/i.test(row.detail)) return row.detail;
+  const key = [accountNumber, row.detail.toUpperCase(), identity(row) ?? [row.transactionDate.toISOString(), compactTransferText(row.description), row.debitAmount.toFixed(2), row.creditAmount.toFixed(2)]];
+  return "TCB-DDA-" + createHash("sha256").update(JSON.stringify(key)).digest("hex");
+}
+
 function mbIdentity(row: ComparableStatementRow) {
   const match = row.detail.match(/^MB(?:PDF)?-\d+-(.+)-[a-f0-9]{64}$/);
   if (!match) return null;
@@ -38,7 +51,7 @@ export function newStatementRows<T extends ComparableStatementRow>(rows: T[], ex
   const exactDuplicates = new Set<T>();
   for (const row of rows) {
     const match = existingByDetail.get(row.detail);
-    if (match) { consumed.add(match); exactDuplicates.add(row); }
+    if (match && (!isRecurringBankReference(row.detail) || (match.accountId === accountId && identity(row) !== null && identity(row) === identity(match)))) { consumed.add(match); exactDuplicates.add(row); }
   }
   const mbMatches = new Map<string, ExistingStatementRow[]>();
   for (const row of existing) {
@@ -73,7 +86,7 @@ export function newStatementRows<T extends ComparableStatementRow>(rows: T[], ex
     const key = identity(row);
     if (key === null) return true;
     const matches = byIdentity.get(key);
-    const index = matches?.findIndex((match) => !consumed.has(match) && (isPdfFallbackReference(row.detail) || isPdfFallbackReference(match.detail))) ?? -1;
+    const index = matches?.findIndex((match) => !consumed.has(match) && (isPdfFallbackReference(row.detail) || isPdfFallbackReference(match.detail) || (isRecurringBankReference(row.detail) && isRecurringBankReference(match.detail)))) ?? -1;
     if (!matches || index < 0) return true;
     consumed.add(matches.splice(index, 1)[0]);
     return false;

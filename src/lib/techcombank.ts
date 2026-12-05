@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import * as XLSX from "xlsx";
 import { parseAmount } from "@/lib/money";
 import { normalizeTransferText } from "@/lib/text";
+import { statementReference } from "@/lib/statement-deduplication";
 
 type SheetCell = string | number | boolean | Date | null | undefined;
 
@@ -248,7 +249,7 @@ function parseMobileExcelMatrix(matrix: SheetCell[][], sheetName: string): Parse
       raw: { NGAY: row[columns.date] ?? null, DIEN_GIAI: description, CHI_TIET: row[columns.detail] ?? null, NO: row[columns.debit] ?? null, CO: row[columns.credit] ?? null, SO_DU: row[columns.balance] ?? null },
     });
   }
-  if (!rows.length || new Set(rows.map((row) => row.detail)).size !== rows.length) throw new Error(unsupported);
+  if (!rows.length || new Set(rows.map((row) => statementReference(row, meta.accountNumber!))).size !== rows.length) throw new Error(unsupported);
   const totalsRow = matrix.find((row) => row.some((cell) => normalizeHeader(cell).startsWith("cong doanh so total volume")));
   if (!totalsRow) throw new Error(unsupported);
   const debit = rows.reduce((sum, row) => sum + row.debitAmount, 0);

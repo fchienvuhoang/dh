@@ -36,7 +36,7 @@ test("Metta statements use Metta public links and group name, independently of D
   const mb = { ...campaign("tp01"), bankName: "MBBANK" as const };
   const metta = buildCombinedCampaignStatement([mb], [mb.id]);
   assert.ok(metta.includes("https://metta.danasangha.org/thien-phap/tp01"));
-  assert.ok(metta.includes("Metta xin kính gửi"));
+  assert.ok(metta.includes("Metta cập nhật sao kê"));
   assert.ok(!metta.includes("Dhamma Group"));
   const dhamma = buildCombinedCampaignStatement([campaign("tp01")], ["tp01"]);
   assert.ok(dhamma.includes("https://dhamma-group.danasangha.org/thien-phap/tp01"));

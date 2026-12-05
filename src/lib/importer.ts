@@ -4,13 +4,11 @@ import { bankScope, type BankScope } from "@/lib/bank-scope";
 import type { PrismaClient } from "@prisma/client";
 import { PrismaClientKnownRequestError, type InputJsonObject } from "@prisma/client/runtime/client";
 import { classifyDescription, type KeywordRule } from "@/lib/classifier";
-import { newStatementRows } from "@/lib/statement-deduplication";
+import { newStatementRows, statementReference } from "@/lib/statement-deduplication";
 import { toPrismaDecimal } from "@/lib/money";
 import { getPrisma, withDatabaseReadRetry } from "@/lib/prisma";
-import { parseMbPdf } from "@/lib/mbbank-pdf";
 import { parseMbStatement } from "@/lib/mbbank";
 import { parseTechcombankStatement } from "@/lib/techcombank";
-import { parseTechcombankPdf } from "@/lib/techcombank-pdf";
 import { normalizeTransferText } from "@/lib/text";
 
 export type ImportResult = {
@@ -39,7 +37,8 @@ export async function importTechcombankStatement(
   selectedBank?: BankScope,
 ) {
   const parsed = /\.pdf$/i.test(fileName)
-    ? await parseMbPdf(buffer, password) ?? await parseTechcombankPdf(buffer, password)
+    ? await (await import("@/lib/mbbank-pdf")).parseMbPdf(buffer, password)
+      ?? await (await import("@/lib/techcombank-pdf")).parseTechcombankPdf(buffer, password)
     : parseMbStatement(buffer) ?? parseTechcombankStatement(buffer);
   if (selectedBank && parsed.meta.sourceBank !== selectedBank) throw new Error("File sao kê không thuộc ngân hàng đang chọn. Hãy chuyển đúng tab ngân hàng rồi nhập lại.");
   const prisma = getPrisma();
@@ -57,6 +56,7 @@ export async function importTechcombankStatement(
 
   const uniqueRows = new Map<string, (typeof parsed.rows)[number]>();
   for (const row of parsed.rows) {
+    row.detail = statementReference(row, parsed.meta.accountNumber ?? "TECHCOMBANK_UNKNOWN");
     if (!uniqueRows.has(row.detail)) {
       uniqueRows.set(row.detail, row);
     }
