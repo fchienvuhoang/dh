@@ -2,6 +2,7 @@
 
 import { CircleCheck, Copy, Download, HeartHandshake, Info, Link2, Loader2, Search, X } from "lucide-react";
 import Image from "next/image";
+import { PublicPageNav, PublicPageFooter } from "@/components/public-page-chrome";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PublicCampaignData, PublicCampaignTransaction } from "@/lib/public-campaign";
@@ -42,7 +43,8 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
   }, [data.transactions, normalizedQuery]);
 
   return (
-    <div className={`${isMetta ? "metta-public " : "dhamma-public "}min-h-screen bg-[#fff8fb] text-[#2d1726]`}>
+    <div className={`${isMetta ? "metta-public " : "dhamma-public "}public-site min-h-screen text-[#2d1726]`}>
+      <PublicPageNav isMetta={isMetta} detail />
       <header
         className="public-campaign-hero relative isolate overflow-hidden border-b border-[#dba8bf] bg-[#f7eaf0]"
       >
@@ -65,9 +67,9 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
         />
         <div className="absolute inset-0 bg-[#fff8fb]/35 sm:bg-[#fff8fb]/58" />
         </> : <div className="metta-hero-pattern" aria-hidden="true" />}
-        <div className="relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9 lg:py-12">
+        <div className="public-hero-content relative z-10 mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-9 lg:py-12">
           <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.75fr)] lg:gap-10">
-            <div className="min-w-0">
+            <div className="public-hero-copy min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 {data.bankName !== "MBBANK" ? <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-white bg-white shadow-[0_5px_16px_rgba(76,23,59,0.2)] sm:h-16 sm:w-16">
                   <Image
@@ -100,6 +102,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
                   {data.description}
                 </p>
               ) : null}
+              <a href="#public-transactions" className="public-hero-link">{showMettaAccounting ? "Theo dõi thu chi" : "Xem phương danh hùn phước"}<span aria-hidden="true">↓</span></a>
             </div>
 
             {showAccounting ? <section className="overflow-hidden rounded-lg border border-[#d79bb8] bg-white/95 shadow-lg shadow-[#4c173b]/12" aria-label="Tổng quan tịnh tài">
@@ -130,7 +133,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
+      <main className="public-main mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
         {TRANSFER_BILLS_ENABLED && data.bills.some((bill) => !bill.transactionId) ? (
           <section className="mb-5 rounded-lg border border-[#edcddb] bg-white p-3 shadow-[0_10px_30px_rgba(76,23,59,0.08)] sm:p-5">
             <div className="flex items-center justify-between gap-3">
@@ -169,7 +172,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
           </section>
         ) : null}
 
-        <section className="rounded-lg border border-[#edcddb] bg-white p-3 shadow-[0_10px_30px_rgba(76,23,59,0.08)] sm:p-5">
+        <section id="public-transactions" className="public-ledger rounded-lg border border-[#edcddb] bg-white p-3 shadow-[0_10px_30px_rgba(76,23,59,0.08)] sm:p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#b63f70] text-white shadow-sm">
@@ -240,6 +243,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
           </div>
         </section>
       </main>
+      <PublicPageFooter isMetta={isMetta} />
 
       {selectedTransaction ? (
         <TransactionReceiptModal

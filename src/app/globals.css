@@ -227,53 +227,108 @@ select:disabled,
   .mobile-compact-report > a { margin-top: 0.375rem; padding-top: 0.25rem; padding-bottom: 0.25rem; min-height: 2rem; }
 }
 
-/* Metta has its own public identity; Dhamma keeps its existing theme. */
-.metta-public { background: #f8faf7; color: #183e38; }
-.metta-public .public-campaign-hero { background: #edf5ef; border-color: #d8e6dd; }
-.metta-hero-pattern { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 90% 0%, #d1e9d8 0%, transparent 55%), radial-gradient(ellipse at 0% 100%, #f7ead5 0%, transparent 60%); }
-.metta-wordmark { display: inline-flex; align-items: center; gap: .55rem; margin-right: .4rem; color: #235b4b; font-family: Georgia, serif; font-size: 1.65rem; letter-spacing: -.04em; }
-.metta-public h1 { color: #193f35; font-family: Georgia, serif; font-weight: 500; line-height: 1.25; background: transparent; border: 0; padding: 0; box-shadow: none; backdrop-filter: none; }
-.metta-public h2 { color: #214c40; }
-.metta-public .public-campaign-hero p { color: #547064; }
-.metta-public [aria-label="Tổng quan tịnh tài"] { border-color: #ccded2; border-radius: 1rem; box-shadow: 0 12px 35px #264d3b0d; }
-.metta-public [aria-label="Tổng quan tịnh tài"] > div:first-child { background: #235b4b; }
-.metta-public [aria-label="Tổng quan tịnh tài"] > div:first-child p { color: #fff; }
-.metta-public main > section { border-color: #dce7df; border-radius: 1rem; box-shadow: 0 4px 18px #264d3b05; }
-.metta-public input { border-color: #c8dace; background: #f9fcfa; border-radius: .65rem; }
-.metta-public input:focus { border-color: #3c8068; box-shadow: 0 0 0 3px #e3efe8; }
-.metta-public .mobile-compact-card { border-color: #dce7df; border-radius: .75rem; box-shadow: none; }
-.metta-public .mobile-compact-card > div:first-child { background: #f3f8f4; border-color: #e0ebe3; }
-.metta-public .mobile-compact-card > div:first-child > span { border-color: #d4e4d9; background: #fff; color: #39604e; box-shadow: none; height: 2rem; width: 2rem; }
-.metta-public .mobile-compact-card > p { font-weight: 500; color: #2c453b; }
-.metta-public table thead { background: #edf5ef; color: #4a6657; }
+/* Shared public pages, with a distinct accent for each community. */
+.public-site { --public-accent: #643650; --public-soft: #f4eaf0; --public-line: #e8dfe3; --public-ink: #342b30; --public-muted: #7a6c73; min-height: 100vh; background: #faf8f5; color: var(--public-ink); }
+.public-site.metta-public { --public-accent: #285d4d; --public-soft: #eaf2ec; --public-line: #dce6df; --public-ink: #263d33; --public-muted: #6b7d71; }
+.public-site :is(a, button, input):focus-visible { outline: 2px solid var(--public-accent); outline-offset: 4px; }
+.public-nav { max-width: 1152px; min-height: 92px; margin: auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.public-brand { display: inline-flex; gap: 12px; align-items: center; color: var(--public-accent); font-family: Georgia, serif; font-size: 28px; line-height: 1; }
+.public-brand-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--public-line); border-radius: 50%; }
+.public-brand small { display: block; margin-top: 7px; font-family: var(--font-geist-sans), sans-serif; font-size: 8px; font-weight: 500; letter-spacing: .17em; }
+.public-back { display: inline-flex; align-items: center; gap: 8px; color: var(--public-muted); font-size: 12px; min-height: 44px; }
+.public-back:hover { color: var(--public-accent); }
+.public-nav-caption { color: var(--public-muted); font-size: 12px; }
+.public-site .public-campaign-hero { border-color: var(--public-line); background: #f3ede8; }
+.public-site .public-campaign-hero > img { opacity: .23; }
+.public-site .public-hero-content { padding-top: 48px; padding-bottom: 48px; }
+.public-site .public-hero-copy h1 { padding: 0; margin-top: 18px; background: none; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; color: var(--public-accent); font-family: Georgia, 'Times New Roman', serif; font-size: clamp(26px, 3.2vw, 42px); font-weight: 400; line-height: 1.3; letter-spacing: -.025em; }
+.public-site .public-hero-copy > p { color: var(--public-muted); line-height: 1.85; }
+.public-hero-link { display: inline-flex; align-items: center; gap: 16px; min-height: 44px; margin-top: 24px; padding-bottom: 4px; border-bottom: 1px solid var(--public-accent); color: var(--public-accent); font-size: 13px; font-weight: 500; }
+.public-hero-link:hover { gap: 22px; }
+.metta-hero-pattern { position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse at 90% 0%, #d6e7d9, transparent 60%), linear-gradient(120deg, #f2f5ee, #f3ede2); }
+.metta-wordmark { display: inline-flex; align-items: center; gap: 8px; color: var(--public-accent); font-family: Georgia, serif; font-size: 26px; }
+.metta-dhammapada { margin-top: 24px; padding-left: 14px; border-left: 2px solid #adc6b6; }
+.metta-dhammapada p { color: var(--public-muted); font-family: Georgia, serif; font-size: 14px; font-style: italic; line-height: 1.6; }
+.metta-dhammapada cite { display: block; margin-top: 5px; color: var(--public-muted); font-size: 10px; font-style: normal; }
+.public-site [aria-label="Tổng quan tịnh tài"] { border: 1px solid var(--public-line); border-radius: 22px; box-shadow: 0 16px 48px #33262d0a; }
+.public-site [aria-label="Tổng quan tịnh tài"] > div:first-child { padding: 28px; background: var(--public-accent); }
+.public-site [aria-label="Tổng quan tịnh tài"] > div:first-child p { color: #fff; }
+.public-site [aria-label="Tổng quan tịnh tài"] > div:first-child p:first-child { opacity: .75; font-size: 11px; letter-spacing: .08em; }
+.public-site [aria-label="Tổng quan tịnh tài"] > div:first-child p:last-child { font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.public-site .public-main { padding-top: 32px; padding-bottom: 32px; }
+.public-site .public-main > section { border: 1px solid var(--public-line); border-radius: 22px; box-shadow: 0 6px 30px #33262d03; }
+.public-ledger { scroll-margin-top: 24px; }
+.public-site .public-ledger > div:first-child { padding: 8px 4px 18px; border-bottom: 1px solid var(--public-line); }
+.public-site .public-ledger h2 { color: var(--public-accent); font-size: 19px; font-weight: 600; }
+.public-site .public-ledger > div:first-child > div:first-child > span { border-radius: 50%; background: var(--public-soft); color: var(--public-accent); box-shadow: none; }
+.public-site .public-ledger input { min-height: 46px; background: #fafaf8; border: 1px solid var(--public-line); border-radius: 12px; }
+.public-site .public-ledger table { font-size: 13px; }
+.public-site .public-ledger table th { padding: 16px; background: var(--public-soft); color: var(--public-muted); font-weight: 500; letter-spacing: .04em; }
+.public-site .public-ledger table th:nth-child(1) { width: 14%; }
+.public-site .public-ledger table th:nth-child(2) { width: 48%; }
+.public-site .public-ledger table th:nth-child(3) { width: 18%; }
+.public-site .public-ledger table th:nth-child(4) { width: 20%; }
+.public-site .public-ledger table td { padding: 18px 16px; }
+.public-site .public-ledger tbody tr:hover { background: var(--public-soft); }
+.public-site .mobile-compact-card { border: 1px solid var(--public-line); border-radius: 14px; box-shadow: none; }
+.public-site .mobile-compact-card > div:first-child { padding: 14px; border-color: var(--public-line); background: #fafaf8; }
+.public-site .mobile-compact-card > div:first-child > span { width: 32px; height: 32px; border: 0; background: var(--public-soft); color: var(--public-accent); box-shadow: none; font-size: 11px; }
+.public-site .mobile-compact-card > div:first-child > div > div:last-child { padding: 6px 0 6px 8px; border: 0; background: transparent; box-shadow: none; }
+.public-site .mobile-compact-card > p { padding: 14px; color: var(--public-ink); font-size: 13px; font-weight: 500; line-height: 1.7; }
+.public-site .mobile-compact-card > div:last-child { padding: 0 14px; }
+.public-footer { max-width: 1104px; margin: 24px auto 0; padding: 36px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; border-top: 1px solid var(--public-line); color: var(--public-accent); text-align: center; }
+.public-footer p { font-family: Georgia, serif; font-size: 20px; }
+.public-footer > span { color: var(--public-muted); font-size: 11px; }
+.public-directory-hero { max-width: 1104px; margin: 8px auto 0; padding: 56px; display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: 48px; border: 1px solid var(--public-line); border-radius: 28px; background: linear-gradient(120deg, #f3e9e7, #f8f2e8); }
+.metta-public .public-directory-hero { background: linear-gradient(120deg, #e8f0e9, #f5f1e5); }
+.public-eyebrow { display: flex; align-items: center; gap: 8px; color: var(--public-accent); font-size: 10px; font-weight: 600; letter-spacing: .16em; }
+.public-directory-intro h1 { margin-top: 24px; color: var(--public-accent); font-family: Georgia, serif; font-size: clamp(32px, 4.2vw, 52px); line-height: 1.25; letter-spacing: -.035em; }
+.public-directory-intro h1 em { font-weight: 400; }
+.public-directory-intro > p:not(.public-eyebrow) { max-width: 430px; margin-top: 20px; color: var(--public-muted); font-size: 14px; line-height: 1.9; }
+.public-directory-art { text-align: center; color: var(--public-accent); }
+.public-art-orbit { width: 200px; height: 200px; margin: 0 auto 24px; border: 1px solid color-mix(in srgb, var(--public-accent) 22%, transparent); border-radius: 50% 50% 10px 10px; background: #ffffff35; display: grid; place-items: center; outline: 1px solid color-mix(in srgb, var(--public-accent) 10%, transparent); outline-offset: 12px; }
+.public-art-orbit svg { width: 100px; height: 100px; }
+.public-directory-art > span { font-size: 9px; letter-spacing: .2em; }
+.public-directory-art > p { margin-top: 12px; font-family: Georgia, serif; font-size: 19px; line-height: 1.7; }
+.public-directory-main { max-width: 1152px; margin: auto; padding: 56px 24px 32px; scroll-margin-top: 20px; }
+.public-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.public-section-heading h2 { margin-top: 10px; font-family: Georgia, serif; font-size: 27px; line-height: 1.3; }
+.public-count { flex-shrink: 0; border: 1px solid var(--public-line); border-radius: 999px; padding: 8px 12px; color: var(--public-muted); font-size: 11px; }
+.public-campaign-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.public-campaign-tile { display: flex; flex-direction: column; min-width: 0; padding: 28px; border: 1px solid var(--public-line); border-radius: 20px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.public-campaign-tile:hover { border-color: var(--public-accent); box-shadow: 0 12px 36px #33262d08; }
+.public-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.public-tile-number { color: #b6a7ae; font-family: Georgia, serif; font-size: 28px; }
+.public-active-badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 10px; background: #eef5ee; color: #467054; font-size: 10px; }
+.public-active-badge > span { width: 5px; height: 5px; border-radius: 50%; background: #658b64; }
+.public-campaign-tile h3 { margin-top: 22px; overflow-wrap: anywhere; font-size: 17px; font-weight: 550; line-height: 1.6; }
+.public-tile-description { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--public-muted); font-size: 13px; line-height: 1.8; }
+.public-tile-bottom { margin-top: auto; padding-top: 12px; }
+.public-tile-link { min-height: 48px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--public-line); display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--public-accent); font-size: 12px; font-weight: 600; }
+.public-directory-empty { padding: 56px 24px; border: 1px solid var(--public-line); border-radius: 20px; background: white; text-align: center; }
+.public-directory-empty > svg { margin: auto; color: var(--public-accent); }
+.public-directory-empty h2 { margin-top: 16px; font-family: Georgia, serif; font-size: 24px; }
+.public-directory-empty p { margin-top: 12px; color: var(--public-muted); font-size: 13px; line-height: 1.8; }
 @media (max-width: 767px) {
-  .metta-public .public-campaign-hero > div:last-child { padding-top: 1.25rem; padding-bottom: 1.25rem; }
-  .metta-public h1 { font-size: 1.65rem; }
-  .metta-public .public-campaign-hero > div:last-child > .grid { gap: 1.25rem; }
-}
-
-.metta-dhammapada { border-left: 2px solid #a4c7b4; padding-left: .75rem; }
-.metta-dhammapada p { font-family: Georgia, serif; font-size: .95rem; font-style: italic; line-height: 1.5; }
-.metta-dhammapada cite { display: block; margin-top: .2rem; color: #6a8175; font-size: .65rem; font-style: normal; }
-.dhamma-public { background: #fcf9fa; }
-.dhamma-public .public-campaign-hero { border-color: #ead6df; }
-.dhamma-public .public-campaign-hero > img { opacity: .68; }
-.dhamma-public h1 { font-family: Georgia, serif; font-weight: 500; line-height: 1.22; letter-spacing: -.02em; }
-.dhamma-public [aria-label="Tổng quan tịnh tài"] { border-radius: 1.1rem; border-color: #e5cad8; box-shadow: 0 12px 36px #4c173b10; }
-.dhamma-public [aria-label="Tổng quan tịnh tài"] > div:first-child { background: linear-gradient(120deg, #4c173b, #763d61); }
-.dhamma-public main > section { border-radius: 1rem; border-color: #ecdce4; box-shadow: 0 4px 20px #4c173b05; }
-.dhamma-public input { border-radius: .7rem; background: #fdfbfc; border-color: #e2cbd7; }
-.dhamma-public .mobile-compact-card { border-radius: .8rem; border-color: #ead8e2; box-shadow: 0 2px 8px #4c173b04; }
-.dhamma-public .mobile-compact-card > div:first-child { border-color: #efdee6; background: #fbf5f8; }
-.dhamma-public .mobile-compact-card > div:first-child > span { height: 2rem; width: 2rem; border-color: #e7cfdd; box-shadow: none; }
-.dhamma-public .mobile-compact-card > p { font-weight: 500; }
-.dhamma-public table thead { background: #f8f0f5; }
-.dhamma-public tbody tr { transition: background-color .15s; }
-.dhamma-public tbody tr:hover { background: #fcf7fa; }
-@media (max-width: 767px) {
-  .dhamma-public .public-campaign-hero > div:last-child { padding-top: 1.25rem; padding-bottom: 1.25rem; }
-  .dhamma-public h1 { padding: .75rem; font-size: 1.65rem; background: #fffc; border-radius: .8rem; border-color: #fff; box-shadow: none; }
-  .dhamma-public .public-campaign-hero > div:last-child > .grid { gap: 1.25rem; }
+  .public-nav { min-height: 80px; padding: 16px 20px; }
+  .public-brand { font-size: 25px; gap: 8px; }
+  .public-brand small { font-size: 7px; }
+  .public-brand-icon { width: 38px; height: 38px; }
+  .public-nav-caption { font-size: 10px; }
+  .public-site .public-hero-content { padding: 28px 20px; }
+  .public-site .public-hero-content > .grid { gap: 28px; }
+  .public-site .public-main { padding: 20px 16px; }
+  .public-site [aria-label="Tổng quan tịnh tài"] > div:first-child { padding: 24px; }
+  .public-site .public-ledger { padding: 16px; }
+  .public-site .public-ledger h2 { font-size: 17px; }
+  .public-directory-hero { margin: 4px 16px 0; padding: 32px 24px; grid-template-columns: 1fr; border-radius: 22px; }
+  .public-directory-art { display: none; }
+  .public-directory-main { padding: 36px 16px 20px; }
+  .public-section-heading { align-items: start; }
+  .public-section-heading h2 { font-size: 23px; }
+  .public-count { font-size: 10px; padding: 6px 8px; }
+  .public-campaign-grid { grid-template-columns: 1fr; gap: 16px; }
+  .public-campaign-tile { padding: 24px; }
 }
 
 .public-receipt { --receipt-accent: #57213f; --receipt-soft: #faf1f6; --receipt-border: #ead9e3; position: relative; width: 100%; max-width: 400px; max-height: calc(100dvh - 2rem); overflow-y: auto; border: 1px solid var(--receipt-border); border-radius: 24px; background: #fffefa; box-shadow: 0 24px 80px #14282033; }

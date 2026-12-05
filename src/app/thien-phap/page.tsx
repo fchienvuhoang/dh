@@ -1,8 +1,10 @@
 import { headers } from "next/headers";
 import { publicBankForHost } from "@/lib/bank-scope";
 import type { Metadata } from "next";
-import { ArrowRight, HeartHandshake } from "lucide-react";
+import { ArrowDown, ArrowUpRight, HeartHandshake, Sprout } from "lucide-react";
+import Link from "next/link";
 import { TransferSyntax } from "@/components/transfer-syntax";
+import { PublicPageNav, PublicPageFooter } from "@/components/public-page-chrome";
 import { getCachedActivePublicCampaigns } from "@/lib/public-campaign";
 
 export const metadata: Metadata = {
@@ -12,67 +14,49 @@ export const metadata: Metadata = {
 
 export default async function ActiveCampaignsPage() {
   const bank = publicBankForHost((await headers()).get("host"));
+  const isMetta = bank === "MBBANK";
   const campaigns = await getCachedActivePublicCampaigns(bank);
 
   return (
-    <div className={`min-h-screen text-zinc-950 ${bank === "MBBANK" ? "bg-[#f8faf7]" : "bg-[#fcf9fa]"}`}>
-      <header className={`border-b ${bank === "MBBANK" ? "border-emerald-100 bg-gradient-to-br from-emerald-50 to-[#faf6ed]" : "border-[#ecdae3] bg-gradient-to-br from-[#f6eaf1] to-[#fffaf5]"}`}>
-        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase text-emerald-700">
-            <HeartHandshake className="h-4 w-4" />
-            {bank === "MBBANK" ? "Thiện pháp Metta" : "Thiện pháp Dhamma"}
-          </div>
-          <h1 className="mt-2 font-serif text-3xl font-medium tracking-tight sm:text-4xl">
-            Các thiện pháp đang thực hiện
-          </h1>
-          <p className="mt-2 text-sm text-zinc-500">
-            {campaigns.length.toLocaleString("vi-VN")} thiện pháp đang chạy
-          </p>
+    <div className={`public-site public-directory ${isMetta ? "metta-public" : "dhamma-public"}`}>
+      <PublicPageNav isMetta={isMetta} />
+      <header className="public-directory-hero">
+        <div className="public-directory-intro">
+          <p className="public-eyebrow"><Sprout size={16} /> THIỆN TÂM KẾT NỐI</p>
+          <h1>Cùng gieo những<br /><em>hạt giống an lành.</em></h1>
+          <p>Mỗi sự phát tâm đều góp phần vun bồi điều tốt đẹp. Kính mời quý vị cùng đồng hành và theo dõi các thiện pháp đang thực hiện.</p>
+          <a href="#campaigns" className="public-hero-link">Khám phá các thiện pháp <ArrowDown size={16} /></a>
+        </div>
+        <div className="public-directory-art" aria-hidden="true">
+          <div className="public-art-orbit"><Sprout strokeWidth={0.8} /></div>
+          <span>TỪ TÂM KHỞI NGUYỆN</span>
+          <p>Cho đi bằng tâm lành.<br />Đón nhận bằng hoan hỷ.</p>
         </div>
       </header>
-
-      <main className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7">
+      <main id="campaigns" className="public-directory-main">
+        <div className="public-section-heading">
+          <div><p className="public-eyebrow">CÙNG NHAU VUN BỒI</p><h2>Các thiện pháp đang thực hiện</h2></div>
+          <span className="public-count">{campaigns.length.toLocaleString("vi-VN")} thiện pháp</span>
+        </div>
         {campaigns.length > 0 ? (
-          <section className="grid gap-3 sm:grid-cols-2">
-            {campaigns.map((campaign) => (
-              <article
-                key={campaign.code}
-                className="flex min-w-0 flex-col rounded-xl border border-zinc-200/80 bg-white p-4 shadow-[0_4px_20px_#00000003] transition hover:border-zinc-300 hover:shadow-md sm:p-5"
-              >
-                <div className="flex items-start gap-3">
-                  <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
-                    Đang chạy
-                  </span>
+          <section className="public-campaign-grid" aria-label="Các thiện pháp đang thực hiện">
+            {campaigns.map((campaign, index) => (
+              <article key={campaign.code} className="public-campaign-tile">
+                <div className="public-tile-top"><span className="public-tile-number">{String(index + 1).padStart(2, "0")}</span><span className="public-active-badge"><span />Đang thực hiện</span></div>
+                <h3>{campaign.name}</h3>
+                {campaign.description ? <p className="public-tile-description">{campaign.description}</p> : null}
+                <div className="public-tile-bottom">
+                  <TransferSyntax code={campaign.code} />
+                  <Link href={`/thien-phap/${encodeURIComponent(campaign.code)}`} className="public-tile-link">Xem chi tiết thiện pháp<ArrowUpRight size={18} /></Link>
                 </div>
-
-                <h2 className="mt-4 break-words text-base font-semibold leading-6 text-zinc-950">
-                  {campaign.name}
-                </h2>
-                {campaign.description ? (
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-zinc-600">
-                    {campaign.description}
-                  </p>
-                ) : null}
-
-                <TransferSyntax code={campaign.code} />
-
-                <a
-                  href={`/thien-phap/${campaign.code}`}
-                  className={`mt-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-white transition sm:w-fit sm:self-start ${bank === "MBBANK" ? "bg-[#235b4b] hover:bg-[#194333]" : "bg-[#4c173b] hover:bg-[#6a2d54]"}`}
-                >
-                  Xem thiện pháp
-                  <ArrowRight className="h-4 w-4" />
-                </a>
               </article>
             ))}
           </section>
         ) : (
-          <section className="rounded-md border border-zinc-200 bg-white px-4 py-12 text-center">
-            <HeartHandshake className="mx-auto h-6 w-6 text-zinc-400" />
-            <p className="mt-3 text-sm text-zinc-500">Hiện chưa có thiện pháp nào đang chạy.</p>
-          </section>
+          <section className="public-directory-empty"><HeartHandshake size={32} strokeWidth={1.2} /><h2>Những duyên lành đang được ươm mầm</h2><p>Hiện chưa có thiện pháp nào đang thực hiện. Kính mời quý vị quay lại sau.</p></section>
         )}
       </main>
+      <PublicPageFooter isMetta={isMetta} />
     </div>
   );
 }
