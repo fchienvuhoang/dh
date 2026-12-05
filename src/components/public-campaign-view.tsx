@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, Copy, Download, HeartHandshake, Info, Link2, Loader2, Search, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CircleCheck, Copy, Download, HeartHandshake, Info, Link2, Loader2, Search, X } from "lucide-react";
 import Image from "next/image";
 import { PublicPageFooter } from "@/components/public-page-chrome";
 import Link from "next/link";
@@ -26,21 +26,20 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
   const isMetta = data.bankName === "MBBANK";
   const showMettaAccounting = isMetta && showAccounting;
   const [query, setQuery] = useState("");
+  const [transactionFilter, setTransactionFilter] = useState("Tất cả");
   const [selectedTransaction, setSelectedTransaction] = useState<PublicCampaignTransaction | null>(null);
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const normalizedQuery = normalizeTransferText(query);
 
+  const transactionFilters = ["Tất cả", ...new Set(data.transactions.map((transaction) => transactionMeta(transaction).label))];
   const filteredTransactions = useMemo(() => {
-    if (!normalizedQuery) {
-      return [...data.transactions].sort(compareTransactionNewestFirst);
-    }
-
     return data.transactions.filter((transaction) => {
-      return normalizeTransferText(
+      if (transactionFilter !== "Tất cả" && transactionMeta(transaction).label !== transactionFilter) return false;
+      return !normalizedQuery || normalizeTransferText(
         `${transaction.description} ${transaction.refundLinks.map((link) => link.description).join(" ")}`,
       ).includes(normalizedQuery);
     }).sort(compareTransactionNewestFirst);
-  }, [data.transactions, normalizedQuery]);
+  }, [data.transactions, normalizedQuery, transactionFilter]);
 
   return (
     <div className={`${isMetta ? "metta-public " : "dhamma-public "}public-site min-h-screen text-[#2d1726]`}>
@@ -70,7 +69,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
           <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.75fr)] lg:gap-10">
             <div className="public-hero-copy min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
-                {data.bankName !== "MBBANK" ? <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-white bg-white shadow-[0_5px_16px_rgba(76,23,59,0.2)] sm:h-16 sm:w-16">
+                {data.bankName !== "MBBANK" ? <span className="public-hero-logo relative h-14 w-14 shrink-0 overflow-hidden rounded-full border-2 border-white bg-white shadow-[0_5px_16px_rgba(76,23,59,0.2)] sm:h-16 sm:w-16">
                   <Image
                     src="/assets/dhamma-group-logo.jpg"
                     alt="Logo Dhamma Group"
@@ -92,7 +91,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
                   <p>“Người trí thích bố thí, đời sau, được hưởng lạc.”</p>
                   <cite>Pháp Cú 177 · HT. Thích Minh Châu dịch</cite>
                 </blockquote>
-              ) : <p className="mt-5 text-xs font-semibold uppercase tracking-[.18em] text-[#a43d6a]">DĀNA PUÑÑA</p>}
+              ) : null}
               <h1 className="mt-2 max-w-3xl break-words rounded-lg border border-white/70 bg-white/50 px-4 py-3 text-2xl font-bold leading-tight text-[#4a1838] shadow-[0_8px_22px_rgba(76,23,59,0.1)] backdrop-blur-sm sm:rounded-none sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:text-4xl sm:shadow-none sm:backdrop-blur-none">
                 {data.name}
               </h1>
@@ -101,7 +100,6 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
                   {data.description}
                 </p>
               ) : null}
-              <a href="#public-transactions" className="public-hero-link">{showMettaAccounting ? "Theo dõi thu chi" : "Xem phương danh hùn phước"}<span aria-hidden="true">↓</span></a>
             </div>
 
             {showAccounting ? <section className="overflow-hidden rounded-lg border border-[#d79bb8] bg-white/95 shadow-lg shadow-[#4c173b]/12" aria-label="Tổng quan tịnh tài">
@@ -122,13 +120,10 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
             </section> : null}
           </div>
 
-          {!isMetta ? <div className="mt-5 flex max-w-3xl items-start gap-2 border-l-2 border-[#b94f79] pl-3 text-xs leading-5 text-[#624b59]">
-            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#a43d6a]" />
-            <p>
-              Hoàn lại là những khoản chuyển trả cho thí chủ để thí chủ tác ý lại,
-              hoặc do thí chủ chuyển nhầm thiện pháp nên được hoàn lại.
-            </p>
-          </div> : null}
+          {!isMetta ? <details className="public-refund-note">
+            <summary><Info size={12} /> Về các khoản hoàn lại</summary>
+            <p>Hoàn lại là những khoản chuyển trả cho thí chủ để thí chủ tác ý lại, hoặc do thí chủ chuyển nhầm thiện pháp nên được hoàn lại.</p>
+          </details> : null}
         </div>
       </header>
 
@@ -198,47 +193,14 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
             </div>
           </div>
 
-          <div className="mt-5 space-y-3 xl:hidden">
-            {filteredTransactions.map((transaction, index) => (
-              <PublicTransactionCard
-                key={transaction.id}
-                transaction={transaction}
-                index={index + 1}
-                onViewDetails={() => setSelectedTransaction(transaction)}
-              />
+          <div className="public-transaction-filters" aria-label="Lọc loại giao dịch">
+            {transactionFilters.map((filter) => <button type="button" key={filter} aria-pressed={transactionFilter === filter} onClick={() => setTransactionFilter(filter)}>{filter}</button>)}
+          </div>
+          <div className="public-transaction-list">
+            {filteredTransactions.map((transaction) => (
+              <PublicTransactionCard key={transaction.id} transaction={transaction} onViewDetails={() => setSelectedTransaction(transaction)} />
             ))}
             {filteredTransactions.length === 0 ? <EmptyState /> : null}
-          </div>
-
-          <div className="mt-5 hidden overflow-hidden rounded-lg border border-[#edcddb] xl:block">
-            <div className="w-full">
-              <table className="responsive-data-table w-full text-left text-sm">
-                <thead className="sticky top-0 bg-[#fff1f6] text-xs uppercase text-[#684e5b]">
-                  <tr>
-                    <th className="px-4 py-3">Ngày</th>
-                    <th className="px-4 py-3">{showMettaAccounting ? "Nội dung thu/chi" : "Phương danh thí chủ hùn phước"}</th>
-                    <th className="px-4 py-3">Loại</th>
-                    <th className="px-4 py-3 text-right">Số tiền</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#f3dfe7] bg-white">
-                  {filteredTransactions.map((transaction) => (
-                    <PublicTransactionRow
-                      key={transaction.id}
-                      transaction={transaction}
-                      onViewDetails={() => setSelectedTransaction(transaction)}
-                    />
-                  ))}
-                  {filteredTransactions.length === 0 ? (
-                    <tr>
-                      <td colSpan={4}>
-                        <EmptyState />
-                      </td>
-                    </tr>
-                  ) : null}
-                </tbody>
-              </table>
-            </div>
           </div>
         </section>
       </main>
@@ -287,95 +249,35 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
   );
 }
 
-function PublicTransactionCard({
-  transaction,
-  index,
-  onViewDetails,
-}: {
-  transaction: PublicCampaignTransaction;
-  index: number;
-  onViewDetails?: () => void;
-}) {
-  const meta = transactionMeta(transaction);
-
-  return (
-    <article
-      className="mobile-compact-card cursor-pointer overflow-hidden rounded-lg border border-[#e8b8cc] bg-white shadow-[0_6px_18px_rgba(76,23,59,0.09)] transition hover:border-[#cf7da1] hover:shadow-[0_8px_24px_rgba(76,23,59,0.14)]"
-      role="button"
-      tabIndex={0}
-      onClick={onViewDetails}
-      onKeyDown={(event) => {
-        if ((event.key === "Enter" || event.key === " ") && onViewDetails) {
-          event.preventDefault();
-          onViewDetails();
-        }
-      }}
-      aria-label="Xem chi tiết giao dịch"
-    >
-      <div className={`grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-b border-[#efd0dd] p-3 ${meta.cardHeaderClassName}`}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#d887a9] bg-[#fffafd] text-sm font-bold text-[#a3315f] shadow-sm">
-          {index.toLocaleString("vi-VN")}
-        </span>
-        <div className="flex min-w-0 items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-xs font-medium text-[#75616c]">{dateOnly(transaction.transactionDate)}</div>
-            <div className={`mt-1 inline-flex rounded-md border px-2 py-1 text-xs font-semibold ${meta.className}`}>
-              {meta.label}
-            </div>
-          </div>
-          <div className="shrink-0 rounded-full border border-[#e5afc6] bg-white px-3 py-2 text-right shadow-[0_3px_10px_rgba(76,23,59,0.1)]">
-            <span className={`whitespace-nowrap text-sm font-bold ${meta.amountClassName}`}>
-              {money(meta.amount)}
-            </span>
-          </div>
-        </div>
-      </div>
-      <p className="whitespace-pre-wrap break-words px-3 py-4 text-sm font-semibold leading-6 text-[#31222b]">
-        {transaction.description}
-      </p>
-      <div className="px-3 pb-3">
-        <RefundRelationship transaction={transaction} />
-      </div>
-    </article>
-  );
-}
-
-function PublicTransactionRow({
-  transaction,
-  onViewDetails,
-}: {
+function PublicTransactionCard({ transaction, onViewDetails }: {
   transaction: PublicCampaignTransaction;
   onViewDetails: () => void;
 }) {
   const meta = transactionMeta(transaction);
-
+  const incoming = transaction.creditAmount > 0;
   return (
-    <tr
-      className="cursor-pointer transition-colors hover:bg-[#fff7fa]"
+    <article className="public-transaction-item" role="button" tabIndex={0}
       onClick={onViewDetails}
-      tabIndex={0}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           onViewDetails();
         }
       }}
-      aria-label="Xem chi tiết giao dịch"
-    >
-      <td className="whitespace-nowrap px-4 py-3 align-top text-[#75616c]">{dateOnly(transaction.transactionDate)}</td>
-      <td className="max-w-2xl px-4 py-3 align-top">
-        <div className="whitespace-pre-wrap break-words font-semibold text-[#31222b]">{transaction.description}</div>
+      aria-label={`Xem chi tiết giao dịch: ${meta.label}, ${money(meta.amount)}, ${dateOnly(transaction.transactionDate)}`}>
+      <span className={`public-transaction-icon ${incoming ? "is-incoming" : ""}`} aria-hidden="true">
+        {incoming ? <ArrowDownLeft size={19} /> : <ArrowUpRight size={19} />}
+      </span>
+      <div className="public-transaction-body">
+        <div className="public-transaction-topline">
+          <time dateTime={transaction.transactionDate}>{dateOnly(transaction.transactionDate)}</time>
+          <strong className={incoming ? "is-incoming" : ""}>{incoming ? "+" : "−"}{money(meta.amount)}</strong>
+        </div>
+        <p className="public-transaction-description">{transaction.description}</p>
+        <span className={`public-transaction-type ${meta.className}`}>{meta.label}</span>
         <RefundRelationship transaction={transaction} />
-      </td>
-      <td className="whitespace-nowrap px-4 py-3 align-top">
-        <span className={`inline-flex rounded-md border px-2 py-1 text-xs font-medium ${meta.className}`}>
-          {meta.label}
-        </span>
-      </td>
-      <td className={`whitespace-nowrap px-4 py-3 text-right align-top font-bold ${meta.amountClassName}`}>
-        {money(meta.amount)}
-      </td>
-    </tr>
+      </div>
+    </article>
   );
 }
 
