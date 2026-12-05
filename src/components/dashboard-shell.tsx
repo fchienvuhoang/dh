@@ -1873,12 +1873,20 @@ function CombinedCampaignStatementTemplate({ campaigns, onSelect, headerActions 
   headerActions: React.ReactNode;
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [campaignTab, setCampaignTab] = useState<"current" | "completed">("current");
+  const [campaignQuery, setCampaignQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
   const [expenseData, setExpenseData] = useState<{ campaignId: string; transactions: StatementExpense[] } | null>(null);
   const [expenseError, setExpenseError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const activeCampaigns = sortCampaignsForSelection(campaigns.filter((campaign) => campaign.status === "ACTIVE"));
+  const completedCampaigns = campaigns.filter((campaign) => campaign.status === "COMPLETED" && campaign.balance === 0);
+  const currentCampaigns = campaigns.filter((campaign) => campaign.status !== "COMPLETED" || campaign.balance !== 0);
+  const normalizedQuery = normalizeTransferText(campaignQuery);
+  const visibleCampaigns = (campaignTab === "current" ? currentCampaigns : completedCampaigns)
+    .filter((campaign) => normalizeTransferText(`${campaign.code} ${campaign.name}`).includes(normalizedQuery));
+  const selectableCampaigns = visibleCampaigns.filter((campaign) => campaign.status === "ACTIVE");
   const selected = selectedStatementCampaigns(campaigns, selectedIds);
   const detailedCampaign = selected.find((campaign) => campaign.bankName !== "MBBANK" && campaign.code.toLowerCase() === "tp04");
   const detailedCampaignId = detailedCampaign?.id;
@@ -1938,15 +1946,29 @@ function CombinedCampaignStatementTemplate({ campaigns, onSelect, headerActions 
           {headerActions}
         </div>
       </div>
-      {activeCampaigns.length ? <>
+      <div className="relative mt-4 sm:ml-auto sm:max-w-sm">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+        <input type="search" value={campaignQuery} onChange={(event) => setCampaignQuery(event.target.value)} aria-label="Tìm thiện pháp theo mã hoặc tên" placeholder="Tìm theo tên thiện pháp..." className="min-h-11 w-full rounded-md border border-zinc-300 bg-white py-2 pl-9 pr-3 text-sm" />
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2" aria-label="Lọc danh sách thiện pháp">
+        {([
+          { value: "current", label: "Đang hoạt động / còn số dư", count: currentCampaigns.length },
+          { value: "completed", label: "Hoàn tất · hết số dư", count: completedCampaigns.length },
+        ] as const).map((tab) => (
+          <button key={tab.value} type="button" aria-pressed={campaignTab === tab.value} onClick={() => setCampaignTab(tab.value)} className={`min-h-11 rounded-md border px-3 py-2 text-sm font-medium transition-colors ${campaignTab === tab.value ? "border-indigo-600 bg-indigo-600 text-white" : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"}`}>
+            {tab.label} ({tab.count.toLocaleString("vi-VN")})
+          </button>
+        ))}
+      </div>
+      {selectableCampaigns.length ? <>
         <div className="mt-4 flex items-center gap-3 text-sm">
-          <button type="button" onClick={() => select(activeCampaigns.map((campaign) => campaign.id))} className="font-medium text-emerald-700 hover:underline">Chọn tất cả</button>
+          <button type="button" onClick={() => select([...new Set([...selectedIds, ...selectableCampaigns.map((campaign) => campaign.id)])])} className="font-medium text-emerald-700 hover:underline">Chọn tất cả đang hiển thị</button>
           <button type="button" onClick={() => select([])} className="text-zinc-500 hover:underline">Bỏ chọn</button>
           <span className="text-zinc-500">Đã chọn {selected.length}/{activeCampaigns.length}</span>
         </div>
 
-      </> : <p className="mt-4 text-sm text-zinc-500">Chưa có thiện pháp đang hoạt động.</p>}
-      <CampaignTable campaigns={campaigns} onSelect={onSelect} selectedIds={selectedIds} onToggleStatement={(id, checked) => select(checked ? [...selectedIds, id] : selectedIds.filter((item) => item !== id))} />
+      </> : null}
+      <CampaignTable campaigns={visibleCampaigns} onSelect={onSelect} selectedIds={selectedIds} onToggleStatement={(id, checked) => select(checked ? [...selectedIds, id] : selectedIds.filter((item) => item !== id))} />
       {copyError ? <p role="alert" className="mt-3 text-sm text-rose-700">{copyError}</p> : null}
       {selected.length > 0 && !ready ? <div role="status" className="mt-4 text-sm text-zinc-600">
         {expenseError ?? (expenses ? "Chi tiết khoản cúng dường chưa khớp tổng chi. Vui lòng thử tải lại." : "Đang tải chi tiết khoản cúng dường…")}
