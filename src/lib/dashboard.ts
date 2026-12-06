@@ -160,7 +160,7 @@ async function getDashboardStateAttempt(attempt: number, bank: BankScope): Promi
             },
           },
         },
-        orderBy: [{ status: "asc" }, { createdAt: "asc" }],
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       }),
       prisma.bankTransaction.groupBy({
         by: ["campaignId"],

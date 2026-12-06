@@ -30,7 +30,7 @@ export async function GET(request: Request) {
           orderBy: { createdAt: "asc" },
         },
       },
-      orderBy: [{ status: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
 
     return NextResponse.json(campaigns);
