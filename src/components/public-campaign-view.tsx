@@ -2,7 +2,6 @@
 
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, Copy, Download, HeartHandshake, Info, Link2, Loader2, Search, X } from "lucide-react";
 import Image from "next/image";
-import { PublicPageFooter } from "@/components/public-page-chrome";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { PublicCampaignData, PublicCampaignTransaction } from "@/lib/public-campaign";
@@ -204,7 +203,6 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
           </div>
         </section>
       </main>
-      <PublicPageFooter isMetta={isMetta} />
 
       {selectedTransaction ? (
         <TransactionReceiptModal

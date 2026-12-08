@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { ArrowDown, ArrowUpRight, HeartHandshake, Sprout } from "lucide-react";
 import Link from "next/link";
 import { TransferSyntax } from "@/components/transfer-syntax";
-import { PublicPageFooter } from "@/components/public-page-chrome";
 import { getCachedActivePublicCampaigns } from "@/lib/public-campaign";
 
 export const metadata: Metadata = {
@@ -55,7 +54,6 @@ export default async function ActiveCampaignsPage() {
           <section className="public-directory-empty"><HeartHandshake size={32} strokeWidth={1.2} /><h2>Những duyên lành đang được ươm mầm</h2><p>Hiện chưa có thiện pháp nào đang thực hiện. Kính mời quý vị quay lại sau.</p></section>
         )}
       </main>
-      <PublicPageFooter isMetta={isMetta} />
     </div>
   );
 }
