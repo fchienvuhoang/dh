@@ -1,7 +1,7 @@
 "use client";
 
 import { useModalEscape } from "./use-modal-escape";
-import { campaignEndDateInput, campaignReceptionLabel } from "@/lib/campaign-reception";
+import { campaignEndDateInput, campaignReceptionLabel, campaignStopNotice } from "@/lib/campaign-reception";
 import { CampaignPromotionEditor, CampaignPromotionActions } from "@/components/campaign-promotion-editor";
 import { publicBankOrigin } from "@/lib/bank-scope";
 import { AppLoading } from "@/components/app-loading";
@@ -988,6 +988,31 @@ function StatementReceiptModal({ bank, transaction, onClose }: { bank: BankScope
   }} />;
 }
 
+function CopyStopNotice({ campaign }: { campaign: CampaignSummary }) {
+  const [feedback, setFeedback] = useState("");
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(""), 3000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  return (
+    <div className="pt-1.5">
+      <button type="button" title={campaignStopNotice(campaign)}
+        aria-label={`Copy thông báo dừng nhận hùn phước ${campaign.code}`}
+        className="inline-flex min-h-8 items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 text-xs font-medium text-amber-900 hover:bg-amber-100"
+        onKeyDown={event => event.stopPropagation()}
+        onClick={async event => {
+          event.stopPropagation();
+          const copied = await copyToClipboard(campaignStopNotice(campaign)).catch(() => false);
+          setFeedback(copied ? "Đã copy thông báo" : "Không thể copy, thử lại");
+        }}>
+        <Copy size={13}/><span role="status">{feedback || "Copy thông báo dừng nhận"}</span>
+      </button>
+    </div>
+  );
+}
+
 function CampaignTable({
   campaigns,
   onSelect,
@@ -1048,6 +1073,7 @@ function CampaignTable({
                     <div className="mt-1 line-clamp-1 text-xs text-zinc-500">{campaign.description}</div>
                   ) : null}
                   <CampaignPromotionActions campaign={campaign} />
+                  <CopyStopNotice campaign={campaign} />
                 </td>
                 <td data-label="Trạng thái" className="whitespace-nowrap px-3 py-2">
                   <span className={`rounded-md border px-2 py-1 text-xs font-medium ${statusClassNames[campaign.status]}`}>

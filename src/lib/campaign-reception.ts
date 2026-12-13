@@ -28,3 +28,19 @@ export function campaignReceptionLabel(campaign: { status: "ACTIVE" | "PAUSED" |
   }
   return "Đang nhận";
 }
+
+export function campaignStopNotice({code, name}: {code: string; name: string}) {
+  return [
+    `🙏 THÔNG BÁO DỪNG NHẬN HÙN PHƯỚC – ${code.trim().toUpperCase()}`,
+    name.trim(),
+    "",
+    "Kính thưa quý thí chủ!",
+    "",
+    "Thiện pháp này đã dừng nhận hùn phước. Chúng con xin phép không nhận thêm để tổng kết và chuyển tứ vật dụng hợp luật đến nơi cúng dường.",
+    "",
+    "Kính mong quý thí chủ hoan hỷ không chuyển khoản thêm cho thiện pháp này.",
+    "",
+    "Chúng con thành kính tri ân và tùy hỷ phước thiện của quý vị!",
+    "🙏 Sādhu! Sādhu! Sādhu!",
+  ].join("\n");
+}
