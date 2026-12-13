@@ -205,7 +205,7 @@ select:disabled,
   .campaign-data-table td[data-label="Trạng thái"] { order: 0; grid-column: 2; align-self: center; }
   .campaign-data-table td[data-label="Sửa"] { order: 0; grid-column: 3; align-items: flex-end; }
   .campaign-data-table td:is([data-label="Mã"], [data-label="Trạng thái"], [data-label="Sửa"], [data-label="Thiện pháp"], [data-label="Link công khai"])::before { display: none; }
-  .campaign-data-table td[data-label="Thiện pháp"] { order: 1; }
+  .campaign-data-table td[data-label="Thiện pháp"] { order: 1; grid-column: 1 / -1; }
   .campaign-data-table td[data-label="Thiện pháp"] > div { margin-top: 0; line-height: 1.25; }
   .campaign-data-table td[data-label="Thiện pháp"] > div:first-child { font-size: 0.8125rem; }
   .campaign-data-table td[data-label="Từ khóa"] { order: 3; grid-column: 1 / -1; flex-direction: row; align-items: baseline; gap: 0.25rem; }

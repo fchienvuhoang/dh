@@ -2,7 +2,7 @@
 
 import { useModalEscape } from "./use-modal-escape";
 import { campaignEndDateInput, campaignReceptionLabel } from "@/lib/campaign-reception";
-import { CampaignPromotionEditor } from "@/components/campaign-promotion-editor";
+import { CampaignPromotionEditor, CampaignPromotionActions } from "@/components/campaign-promotion-editor";
 import { publicBankOrigin } from "@/lib/bank-scope";
 import { AppLoading } from "@/components/app-loading";
 import { CampaignImageExport } from "@/components/campaign-image-export";
@@ -1047,6 +1047,7 @@ function CampaignTable({
                   {campaign.description ? (
                     <div className="mt-1 line-clamp-1 text-xs text-zinc-500">{campaign.description}</div>
                   ) : null}
+                  <CampaignPromotionActions campaign={campaign} />
                 </td>
                 <td data-label="Trạng thái" className="whitespace-nowrap px-3 py-2">
                   <span className={`rounded-md border px-2 py-1 text-xs font-medium ${statusClassNames[campaign.status]}`}>

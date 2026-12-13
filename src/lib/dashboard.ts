@@ -61,6 +61,7 @@ export type ShareBatchSummary = {
 };
 
 export type CampaignSummary = {
+  promotion?: { poster: boolean; hasText: boolean; version: string };
   bankName?: BankScope;
   openingBalance?: number;
   id: string;
@@ -152,6 +153,7 @@ async function getDashboardStateAttempt(attempt: number, bank: BankScope): Promi
       prisma.campaign.findMany({
         where: { bankName: bank },
         include: {
+          promotion: { select: { posterName: true, content: true, updatedAt: true } },
           keywords: {
             orderBy: { createdAt: "asc" },
           },
@@ -288,6 +290,12 @@ async function getDashboardStateAttempt(attempt: number, bank: BankScope): Promi
 
       return {
         bankName: bank,
+        promotion: campaign.promotion ? {
+          poster: Boolean(campaign.promotion.posterName),
+          hasText: Array.isArray(campaign.promotion.content) && campaign.promotion.content.some(run =>
+            run && typeof run === "object" && !Array.isArray(run) && typeof run.text === "string" && run.text.trim()),
+          version: campaign.promotion.updatedAt.toISOString(),
+        } : undefined,
         openingBalance: ledgerOpeningForCampaign(ledger, campaign.id),
         id: campaign.id,
         code: campaign.code,

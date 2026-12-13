@@ -1,5 +1,7 @@
 "use client";
 
+import { useDashboardRefresh } from "./dashboard-rest";
+import type { CampaignSummary } from "@/lib/dashboard";
 import Image from "next/image";
 import { Check, Copy, Download, ImagePlus, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -28,6 +30,7 @@ async function posterPng(url:string) {
 }
 
 export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; code:string}) {
+  const refresh = useDashboardRefresh();
   const pasteBox = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const [text,setText] = useState("");
@@ -68,6 +71,7 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
     const data = await json<{posterName:string}>(await fetch(`${endpoint}/poster`,{method:"POST",body}));
     setPoster(data.posterName);
     setVersion(String(Date.now()));
+    refresh();
   }
   async function uploadPastedImage(image: Blob) {
     if (image.size <= 4 * 1024 * 1024 || !posterTypes.includes(image.type)) return uploadPoster(image);
@@ -103,6 +107,7 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
   async function save() {
     await json(await fetch(endpoint,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({content})}));
     setDirty(false);
+    refresh();
   }
   const hasContent = content.some(run => run.text.trim());
 
@@ -145,7 +150,7 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
             const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download=poster;link.click();window.setTimeout(()=>URL.revokeObjectURL(url),1000);
           },"Đã tải poster.")}><Download size={14}/>Tải poster</button>
           <button type="button" className="text-xs text-rose-600" disabled={busy} onClick={()=>{
-            if(window.confirm("Xóa poster đang lưu của thiện pháp này?"))void action(async()=>{await json(await fetch(`${endpoint}/poster`,{method:"DELETE"}));setPoster(null);},"Đã xóa poster.");
+            if(window.confirm("Xóa poster đang lưu của thiện pháp này?"))void action(async()=>{await json(await fetch(`${endpoint}/poster`,{method:"DELETE"}));setPoster(null);refresh();},"Đã xóa poster.");
           }}>Xóa poster</button>
         </> : null}
       </div>
@@ -170,4 +175,60 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
     {error ? <p role="alert" className="mt-3 text-xs text-rose-700">{error}</p> : null}
     {message ? <p role="status" className="mt-3 flex items-center gap-1 text-xs text-emerald-700"><Check size={14}/>{message}</p> : null}
   </section>;
+}
+
+export function CampaignPromotionActions({campaign}: {campaign: CampaignSummary}) {
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const info = campaign.promotion;
+  if (!info?.poster && !info?.hasText) return null;
+  const endpoint = `/api/campaigns/${campaign.id}/promotion`;
+  const url = `${endpoint}/poster?v=${encodeURIComponent(info.version)}`;
+  async function loadText() {
+    const data = await json<Promotion>(await fetch(endpoint, {cache:"no-store"}));
+    const text = promotionZaloText(promotionContentSchema.parse(data.content));
+    if (!text.trim()) throw new Error("Chưa có nội dung hùn phước.");
+    return text;
+  }
+  async function copy(image: boolean) {
+    setPending(true);
+    setNotice("");
+    try {
+      // Start clipboard access during the click, before the network request resolves.
+      if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+        const item = image
+          ? new ClipboardItem({"image/png": posterPng(url)})
+          : new ClipboardItem({"text/plain": loadText().then(text => new Blob([text], {type:"text/plain"}))});
+        await navigator.clipboard.write([item]);
+      } else if (!image && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(await loadText());
+      } else {
+        throw new Error("Trình duyệt chưa hỗ trợ sao chép.");
+      }
+      setNotice(image ? "Đã copy ảnh" : "Đã copy nội dung");
+    } catch (error) {
+      setNotice(error instanceof Error && !(error instanceof DOMException) ? error.message : "Không thể copy. Hãy kiểm tra quyền sao chép.");
+    } finally {
+      setPending(false);
+    }
+  }
+  const style = "inline-flex min-h-8 items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 text-xs font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50";
+  return (
+    <div className="flex cursor-default flex-wrap items-center gap-2 pt-2" onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}>
+      {info.poster && <a href={url} target="_blank" rel="noreferrer" title="Xem poster gốc">
+        <Image src={url} alt={`Poster ${campaign.code}`} width={60} height={80} unoptimized className="h-20 w-15 rounded-md border border-zinc-200 bg-zinc-50 object-contain"/>
+      </a>}
+      <div className="flex flex-col items-start gap-1">
+        {info.poster && <button type="button" className={style} disabled={pending} onClick={()=>void copy(true)}><Copy size={13}/>Copy ảnh</button>}
+        {info.hasText && <button type="button" className={style} disabled={pending} onClick={()=>void copy(false)}><Copy size={13}/>Copy nội dung</button>}
+      </div>
+      {(pending || notice) && <span role="status" className="w-full text-xs text-zinc-600">{pending ? "Đang copy…" : notice}</span>}
+    </div>
+  );
 }
