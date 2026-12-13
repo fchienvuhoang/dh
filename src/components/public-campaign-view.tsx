@@ -1,5 +1,6 @@
 "use client";
 
+import { TransferSyntax } from "./transfer-syntax";
 import { useModalEscape } from "./use-modal-escape";
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, Copy, Download, HeartHandshake, Info, Link2, Loader2, Search, X } from "lucide-react";
 import Image from "next/image";
@@ -23,6 +24,8 @@ const statusClassNames = {
 };
 
 export function PublicCampaignView({ data, showAccounting = true }: { data: PublicCampaignData; showAccounting?: boolean }) {
+  const status = data.status;
+  const promotion = status === "ACTIVE" ? data.promotion : null;
   const isMetta = data.bankName === "MBBANK";
   const showMettaAccounting = isMetta && showAccounting;
   const [query, setQuery] = useState("");
@@ -82,8 +85,8 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
                 <span className="rounded-md bg-[#4c173b] px-3 py-1.5 font-mono text-xs font-semibold text-white shadow-sm">
                   Thiện pháp {data.code}
                 </span>
-                <span className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${statusClassNames[data.status]}`}>
-                  {statusLabels[data.status]}
+                <span className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${statusClassNames[status]}`}>
+                  {statusLabels[status]}
                 </span>
               </div>
 
@@ -129,6 +132,22 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
       </header>
 
       <main className="public-main mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
+        {promotion && (
+          <section className="mb-5 bg-white p-5 sm:p-7" aria-label="Nội dung hùn phước">
+            <details open>
+              <summary className="cursor-pointer text-lg font-bold">Nội dung hùn phước</summary>
+              <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <p className="whitespace-pre-wrap text-base leading-7 [overflow-wrap:anywhere]">{promotion.text}</p>
+                <aside className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                  <h2 className="flex items-center gap-2 font-semibold"><Copy size={16}/>Sao chép nhanh</h2>
+                  {promotion.account && <TransferSyntax label="Số tài khoản" code={promotion.account} />}
+                  <TransferSyntax label="Mã thiện pháp" code={data.code} />
+                  <p className="mt-3 text-sm leading-5">Vui lòng ghi mã thiện pháp trong nội dung chuyển khoản theo hướng dẫn của nhóm.</p>
+                </aside>
+              </div>
+            </details>
+          </section>
+        )}
         {TRANSFER_BILLS_ENABLED && data.bills.some((bill) => !bill.transactionId) ? (
           <section className="mb-5 rounded-lg border border-[#edcddb] bg-white p-3 shadow-[0_10px_30px_rgba(76,23,59,0.08)] sm:p-5">
             <div className="flex items-center justify-between gap-3">

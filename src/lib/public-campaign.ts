@@ -1,3 +1,4 @@
+import { publicPromotion } from "./campaign-promotion";
 import { activeBankTransactionWhere, getBankLedger, ledgerOpeningForCampaign } from "@/lib/bank-ledger";
 import { type BankScope } from "@/lib/bank-scope";
 import { revalidateTag, unstable_cache } from "next/cache";
@@ -8,7 +9,7 @@ import { redactPhoneNumbers } from "@/lib/privacy";
 import { makeCampaignCode } from "@/lib/text";
 import { TRANSFER_BILLS_ENABLED } from "@/lib/features";
 
-const PUBLIC_CAMPAIGN_DATA_CACHE_VERSION = "campaign-ledger-opening-v11";
+const PUBLIC_CAMPAIGN_DATA_CACHE_VERSION = "campaign-promotion-v12";
 const PUBLIC_CAMPAIGN_LIST_TAG = "public-campaign-list";
 
 export type ActivePublicCampaign = {
@@ -18,6 +19,8 @@ export type ActivePublicCampaign = {
 };
 
 export type PublicCampaignData = {
+  promotion?: ReturnType<typeof publicPromotion>;
+  endDate?: string | null;
   bankName: string;
   openingBalance: number;
   trackingFrom: string | null;
@@ -152,6 +155,8 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
       name: true,
       description: true,
       status: true,
+      endDate: true,
+      promotion: { select: { content: true } },
     },
   });
 
@@ -321,6 +326,8 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
     name: campaign.name,
     description: campaign.description,
     status: campaign.status,
+    endDate: campaign.endDate?.toISOString() ?? null,
+    promotion: campaign.status === "ACTIVE" ? publicPromotion(campaign.promotion?.content) : null,
     income,
     expenses,
     refunds,
@@ -343,13 +350,17 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
   };
 }
 
-export function getCachedPublicCampaignData(code: string, bank: BankScope = "TECHCOMBANK") {
+export async function getCachedPublicCampaignData(code: string, bank: BankScope = "TECHCOMBANK") {
   const normalizedCode = makeCampaignCode(code);
-  return unstable_cache(
+  const data = await unstable_cache(
     () => getPublicCampaignData(normalizedCode, bank),
     ["public-campaign-data", PUBLIC_CAMPAIGN_DATA_CACHE_VERSION, bank, normalizedCode],
     { revalidate: 60, tags: [publicCampaignTag(normalizedCode)] },
   )();
+  if (data?.endDate && Date.now() > Date.parse(data.endDate)) {
+    return { ...data, status: "COMPLETED" as const, promotion: null };
+  }
+  return data;
 }
 
 export function invalidatePublicCampaignCache(codes: Iterable<string | null | undefined>) {

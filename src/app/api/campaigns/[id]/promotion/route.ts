@@ -1,3 +1,4 @@
+import { invalidatePublicCampaignCache } from "@/lib/public-campaign";
 import { NextResponse } from "next/server";
 import { apiError } from "@/lib/api";
 import { getPrisma } from "@/lib/prisma";
@@ -21,8 +22,10 @@ export async function PUT(request: Request, context: Context) {
     const { content } = await request.json();
     const runs = promotionContentSchema.parse(content);
     const prisma = getPrisma();
-    if (!await prisma.campaign.findUnique({where:{id},select:{id:true}})) return NextResponse.json({error:"Không tìm thấy thiện pháp."},{status:404});
+    const campaign = await prisma.campaign.findUnique({where:{id},select:{code:true}});
+    if (!campaign) return NextResponse.json({error:"Không tìm thấy thiện pháp."},{status:404});
     await prisma.campaignPromotion.upsert({where:{campaignId:id}, create:{campaignId:id,content:runs}, update:{content:runs}});
+    invalidatePublicCampaignCache([campaign.code]);
     return NextResponse.json({ok:true});
   } catch(error) { return apiError(error); }
 }

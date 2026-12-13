@@ -33,3 +33,14 @@ export function promotionZaloText(runs: PromotionRun[]) {
     .replace(/\\[ \t]*(?=\n|$)/g, "")
     .replace(/\*\*([^*\n]+)\*\*/g, "$1");
 }
+
+export function publicPromotion(content: unknown) {
+  const parsed = promotionContentSchema.safeParse(content);
+  if (!parsed.success) return null;
+  const text = promotionZaloText(parsed.data).replace(/\s+@All\s*$/i, "").trim();
+  if (!text) return null;
+  const accounts = text.split("\n").map(line =>
+    line.match(/^\s*(?:[-•🔸]|🏦)?\s*(?:Số tài khoản|STK)\s*:\s*([0-9]{6,24})\s*$/iu)?.[1]
+  ).filter(Boolean);
+  return { text, account: accounts.length === 1 ? accounts[0] : null };
+}
