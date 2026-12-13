@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { Bold, Check, Copy, Download, ImagePlus, Italic, Save, Underline } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { promotionContentSchema, promotionHtml, promotionRunsFromHtml, type PromotionRun } from "@/lib/campaign-promotion";
+import { promotionContentSchema, promotionHtml, promotionRunsFromHtml, promotionZaloText, type PromotionRun } from "@/lib/campaign-promotion";
 import { copyElementAsPng, downloadElementAsPng } from "@/lib/download-element-image";
 
 type Promotion = {content:PromotionRun[]; posterName:string|null; updatedAt:string|null};
@@ -64,6 +64,26 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
     catch(caught) {setError(caught instanceof Error ? caught.message : "Không thực hiện được.");}
     finally {setBusy(false);}
   }
+  const posterTypes = ["image/png","image/jpeg","image/webp"];
+  async function uploadPoster(file: Blob) {
+    if (!posterTypes.includes(file.type)) throw new Error("Vui lòng chọn ảnh PNG, JPG hoặc WebP.");
+    if (file.size > 4*1024*1024) throw new Error("Poster tối đa 4 MB.");
+    const body = new FormData();
+    body.set("file",file,file instanceof File ? file.name : "poster."+file.type.split("/")[1]);
+    const data = await json<{posterName:string}>(await fetch(`${endpoint}/poster`,{method:"POST",body}));
+    setPoster(data.posterName);
+    setVersion(String(Date.now()));
+  }
+  async function pastePoster() {
+    let items: ClipboardItems;
+    try { items = await navigator.clipboard.read(); }
+    catch { throw new Error("Hãy chọn vùng poster rồi nhấn ⌘V hoặc Ctrl+V để dán ảnh."); }
+    for (const item of items) {
+      const type = item.types.find(value=>posterTypes.includes(value));
+      if (type) return uploadPoster(await item.getType(type));
+    }
+    throw new Error("Hãy sao chép ảnh trước khi dán poster.");
+  }
   function format(command:string,value?:string) {
     editor.current?.focus(); document.execCommand(command,false,value); changed();
   }
@@ -86,16 +106,23 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
     <p className="mt-1 text-xs leading-5 text-zinc-500">Lưu riêng cho thiện pháp này. Bấm Lưu nội dung hoặc Cập nhật thiện pháp để lưu bài viết.</p>
     {!loaded && error ? <button type="button" className={`${buttonClass} mt-2`} onClick={()=>setRetry(value=>value+1)}>Thử tải lại</button> : null}
     <div className="mt-4 grid items-start gap-4 md:grid-cols-[180px_minmax(0,1fr)]">
-      <div className="min-w-0 space-y-2">
+      <div className="min-w-0 space-y-2 rounded-md focus-within:ring-2 focus-within:ring-emerald-500" tabIndex={0} role="group" aria-label="Dán ảnh poster" onPaste={event=>{
+        if (busy || !loaded) return;
+        event.preventDefault();
+        const file = Array.from(event.clipboardData.files).find(item=>item.type.startsWith("image/"));
+        if (!file) { setError("Hãy sao chép ảnh trước khi dán poster."); return; }
+        void action(()=>uploadPoster(file),"Đã lưu poster.");
+      }}>
         <p className="text-xs font-semibold">Poster kêu gọi</p>
         {poster ? <a href={posterUrl} target="_blank" rel="noreferrer" title="Mở poster kích thước đầy đủ"><Image src={posterUrl} alt={`Poster kêu gọi ${code}`} width={360} height={480} unoptimized className="max-h-64 w-full rounded-md border bg-white object-contain" /></a> : <div className="rounded-md border border-dashed border-zinc-300 bg-white px-3 py-8 text-center text-xs text-zinc-400">Chưa có poster</div>}
         <label className={`${buttonClass} w-full ${busy || !loaded ? "pointer-events-none opacity-50" : "cursor-pointer"}`}><ImagePlus size={14}/>{poster ? "Đổi poster" : "Tải poster lên"}
           <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || !loaded} className="sr-only" onChange={event=>{
             const file=event.currentTarget.files?.[0];event.currentTarget.value="";
-            if (!file) return;
-            void action(async()=>{if (file.size>4*1024*1024) throw new Error("Poster tối đa 4 MB."); const body=new FormData();body.set("file",file);const data=await json<{posterName:string}>(await fetch(`${endpoint}/poster`,{method:"POST",body}));setPoster(data.posterName);setVersion(String(Date.now()));},"Đã lưu poster.");
+            if (file) void action(()=>uploadPoster(file),"Đã lưu poster.");
           }}/>
         </label>
+        <button type="button" className={`${buttonClass} w-full`} disabled={busy || !loaded} onClick={()=>void action(pastePoster,"Đã lưu poster.")}>Dán poster</button>
+        <p className="text-xs text-zinc-500">Chọn vùng poster rồi nhấn ⌘V hoặc Ctrl+V để dán và lưu ngay{poster ? " thay poster hiện tại" : ""}.</p>
         <p className="text-xs text-zinc-500">JPG, PNG, WebP · tối đa 4 MB</p>
         {poster ? <>
           <button type="button" className={`${buttonClass} w-full`} disabled={busy} onClick={()=>void action(async()=>{
@@ -131,11 +158,15 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy || !loaded || !dirty} className={`${buttonClass} !border-emerald-700 !bg-emerald-700 !text-white`} onClick={()=>void action(save,"Đã lưu nội dung kêu gọi.")}><Save size={14}/>Lưu nội dung</button>
+          <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(async()=>{
+            const runs = promotionRunsFromHtml(editor.current?.innerHTML ?? "");
+            await navigator.clipboard.writeText(promotionZaloText(runs));
+          },"Đã copy văn bản cho Zalo, giữ xuống dòng và khoảng cách giữa các đoạn.")}><Copy size={14}/>Copy cho Zalo</button>
           <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(copyRich,"Đã copy nội dung kèm định dạng.")}><Copy size={14}/>Copy có định dạng</button>
           <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(async()=>{if(preview.current) { const details=preview.current.closest("details");if(details) details.open=true;await copyElementAsPng(preview.current); }},"Đã copy ảnh nội dung.")}><Copy size={14}/>Copy ảnh nội dung</button>
           <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(async()=>{if(preview.current) { const details=preview.current.closest("details");if(details) details.open=true;await downloadElementAsPng(preview.current,`${code}-keu-goi`); }},"Đã tải ảnh nội dung.")}><Download size={14}/>Tải ảnh nội dung</button>
         </div>
-        <p className="mt-2 text-xs leading-5 text-zinc-500">Bôi chọn chữ để đổi màu hoặc in đậm. Khi dán vào Zalo, định dạng phụ thuộc phiên bản ứng dụng. Dùng ảnh nội dung nếu muốn giữ nguyên cách trình bày.</p>
+        <p className="mt-2 text-xs leading-5 text-zinc-500">Bôi chọn chữ để đổi màu hoặc in đậm. “Copy cho Zalo” chỉ sao chép văn bản và xuống dòng. Với “Copy có định dạng”, định dạng phụ thuộc phiên bản ứng dụng. Dùng ảnh nội dung nếu muốn giữ nguyên cách trình bày.</p>
         <details className="mt-3 text-xs text-zinc-500"><summary>Xem trước nội dung thành ảnh</summary><div className="mt-2 overflow-x-auto"><div ref={preview} className="w-[480px] max-w-full whitespace-pre-wrap break-words bg-white p-5 text-sm leading-6 text-zinc-800">{content.map((run,index)=><span key={index} style={{fontWeight:run.bold?700:400,fontStyle:run.italic?"italic":"normal",textDecoration:run.underline?"underline":"none",color:run.color}}>{run.text}</span>)}</div></div></details>
       </div>
     </div>

@@ -16,7 +16,8 @@ const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "
 export function promotionHtml(runs: PromotionRun[]) {
   return runs.map((run) => {
     const styles = [run.bold ? "font-weight:700" : "", run.italic ? "font-style:italic" : "", run.underline ? "text-decoration:underline" : "", run.color && promotionColor.test(run.color) ? `color:${run.color}` : ""].filter(Boolean).join(";");
-    return `<span${styles ? ` style="${styles}"` : ""}>${escapeHtml(run.text).replace(/\n/g, "<br>")}</span>`;
+    const span = `<span${styles ? ` style="${styles}"` : ""}>${escapeHtml(run.text).replace(/\n/g, "<br>")}</span>`;
+    return run.bold ? `<strong>${span}</strong>` : span;
   }).join("");
 }
 
@@ -52,4 +53,11 @@ export function promotionRunsFromHtml(html: string): PromotionRun[] {
   Array.from(doc.body.childNodes).forEach(node => visit(node, {}));
   if (result.length) result[result.length - 1].text = result[result.length - 1].text.replace(/\n$/, "");
   return promotionContentSchema.parse(result.filter(run => run.text));
+}
+
+export function promotionZaloText(runs: PromotionRun[]) {
+  return runs.map(run => run.text).join("")
+    .replace(/\r\n?/g, "\n")
+    .replace(/\\[ \t]*(?=\n|$)/g, "")
+    .replace(/\*\*([^*\n]+)\*\*/g, "$1");
 }
