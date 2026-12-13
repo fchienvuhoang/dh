@@ -24,7 +24,8 @@ test("manual assignment and splitting reject cross-bank campaigns in either dire
 test("Metta and Dhamma public domains resolve to separate ledgers", async () => {
   const { publicBankForHost, publicBankOrigin } = await import("./bank-scope");
   assert.equal(publicBankForHost("metta.danasangha.org"), "MBBANK");
+  assert.equal(publicBankForHost("dhamma.danasangha.org"), "TECHCOMBANK");
   assert.equal(publicBankForHost("dhamma-group.danasangha.org"), "TECHCOMBANK");
   assert.equal(publicBankOrigin("MBBANK"), "https://metta.danasangha.org");
-  assert.equal(publicBankOrigin("TECHCOMBANK"), "https://dhamma-group.danasangha.org");
+  assert.equal(publicBankOrigin("TECHCOMBANK"), "https://dhamma.danasangha.org");
 });

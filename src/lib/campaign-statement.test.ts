@@ -27,7 +27,7 @@ test("combined entries use a compact goods value and a bare public link, includi
   const text = buildCombinedCampaignStatement([campaign("tp04"), campaign("tp09")], ["tp04", "tp09"]);
   assert.equal(text.split("🌿 TVD hợp luật: 123.456").length - 1, 2);
   assert.doesNotMatch(text, /Tổng hùn phước|Chi tiết|CHI TIẾT|💰/);
-  assert.ok(text.includes("🔎 https://dhamma-group.danasangha.org/tp/tp04"));
+  assert.ok(text.includes("🔎 https://dhamma.danasangha.org/tp/tp04"));
   assert.ok(text.includes("/tp/tp09"));
 });
 
@@ -38,7 +38,7 @@ test("Metta statements use Metta public links and group name, independently of D
   assert.ok(metta.includes("Metta cập nhật sao kê"));
   assert.ok(!metta.includes("Dhamma Group"));
   const dhamma = buildCombinedCampaignStatement([campaign("tp01")], ["tp01"]);
-  assert.ok(dhamma.includes("https://dhamma-group.danasangha.org/tp/tp01"));
+  assert.ok(dhamma.includes("https://dhamma.danasangha.org/tp/tp01"));
 });
 
 test("compact goods value uses income without adding carryover", () => {
@@ -70,11 +70,11 @@ KÍNH CHÚC QUÝ VỊ AN VUI TRONG CHÁNH PHÁP.
 
 1. TP26 — THIỆN PHÁP THỨ NHẤT (Đang nhận)
 🌿 TVD hợp luật: 26.325.999 ₫
-🔎 https://dhamma-group.danasangha.org/tp/tp26
+🔎 https://dhamma.danasangha.org/tp/tp26
 
 2. TP27 — THIỆN PHÁP THỨ HAI (Đang nhận)
 🌿 TVD hợp luật: 6.866.000 ₫
-🔎 https://dhamma-group.danasangha.org/tp/tp27
+🔎 https://dhamma.danasangha.org/tp/tp27
 
 🌺 Sādhu! Sādhu! Sādhu!
 Lành thay! Lành thay! Lành thay!

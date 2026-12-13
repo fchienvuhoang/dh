@@ -31,6 +31,6 @@ test("MB uses the approved group announcement without transaction details or tot
   assert.equal(text.split("https://metta.danasangha.org/tp/cdvatthuc").length-1,1);
   assert.ok(!text.includes("420.000"));
   assert.match(buildShareSummary("TECHCOMBANK",rows),/First receipt/);
-  assert.match(buildShareSummary("TECHCOMBANK",rows),/https:\/\/dhamma-group.danasangha.org/);
+  assert.match(buildShareSummary("TECHCOMBANK",rows),/https:\/\/dhamma.danasangha.org/);
   assert.equal(buildShareSummary("MBBANK",[]),"");
 });

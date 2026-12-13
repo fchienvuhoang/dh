@@ -19,5 +19,5 @@ export function publicBankForHost(host: string | null): BankScope {
   return host?.toLowerCase().split(":")[0] === "metta.danasangha.org" ? "MBBANK" : "TECHCOMBANK";
 }
 export function publicBankOrigin(bank?: string): string {
-  return bank === "MBBANK" ? "https://metta.danasangha.org" : "https://dhamma-group.danasangha.org";
+  return bank === "MBBANK" ? "https://metta.danasangha.org" : "https://dhamma.danasangha.org";
 }
