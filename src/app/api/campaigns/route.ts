@@ -1,3 +1,4 @@
+import { campaignEndDate, campaignEndDateSchema } from "@/lib/campaign-reception";
 import { bankScope } from "@/lib/bank-scope";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -16,6 +17,7 @@ const campaignSchema = z.object({
   code: z.string().min(1),
   name: z.string().min(1),
   description: z.string().optional().nullable(),
+  endDate: campaignEndDateSchema,
   status: z.enum(["ACTIVE", "PAUSED", "COMPLETED"]).default("ACTIVE"),
   keywords: z.array(z.string().min(1)).default([]),
 });
@@ -53,6 +55,7 @@ export async function POST(request: Request) {
         name: body.name.trim(),
         description: body.description?.trim() || null,
         status: body.status,
+        endDate: campaignEndDate(body.endDate),
         keywords: {
           createMany: {
             data: keywords.map((keyword) => ({

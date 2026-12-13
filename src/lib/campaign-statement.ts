@@ -1,3 +1,4 @@
+import { campaignReceptionLabel } from "@/lib/campaign-reception";
 import { publicBankOrigin } from "@/lib/bank-scope";
 import type { CampaignSummary } from "@/lib/dashboard";
 import { normalizeTransferText } from "@/lib/text";
@@ -109,20 +110,22 @@ function money(value: number) {
 
 export function selectedStatementCampaigns(campaigns: CampaignSummary[], ids: string[]) {
   const selectedIds = new Set(ids);
-  return campaigns.filter((campaign) => campaign.status === "ACTIVE" && selectedIds.has(campaign.id))
+  return campaigns.filter((campaign) => selectedIds.has(campaign.id))
     .sort((a, b) => a.code.localeCompare(b.code, "vi"));
 }
 
-export function buildCombinedCampaignStatement(campaigns: CampaignSummary[], ids: string[], expensesById: Record<string, StatementExpense[]> = {}) {
+export function buildCombinedCampaignStatement(campaigns: CampaignSummary[], ids: string[], now = new Date()) {
   const selected = selectedStatementCampaigns(campaigns, ids);
   if (!selected.length) return "";
   return [
-    `🏦 SAO KÊ TỔNG HỢP ${selected.map((campaign) => campaign.code.toLocaleUpperCase("vi-VN")).join(" · ")} · ${vietnamDate(new Date())}`,
+    `🏦 SAO KÊ TỔNG HỢP ${selected.map((campaign) => campaign.code.toLocaleUpperCase("vi-VN")).join(" · ")} · ${vietnamDate(now)}`,
     "", statementGreeting,
-    `🙏 ${selected[0].bankName === "MBBANK" ? "Metta" : "Dhamma Group"} cập nhật sao kê của ${selected.length} thiện pháp:`, "",
+    `🙏 ${selected[0].bankName === "MBBANK" ? "Metta" : "Dhamma Group"} cập nhật sao kê của ${selected.length} thiện pháp:`,
+    "ℹ️ TVD: tứ vật dụng hợp luật; con số bên dưới thể hiện trị giá vật dụng.", "",
     ...selected.flatMap((campaign, index) => [
-      `${index + 1}. ${campaign.code.toLocaleUpperCase("vi-VN")} — ${campaign.name.trim().toLocaleUpperCase("vi-VN")}`,
-      buildCampaignStatement(campaign, [...(expensesById[campaign.id] ?? [])].sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime()), true), "",
+      `${index + 1}. ${campaign.code.toLocaleUpperCase("vi-VN")} — ${campaign.name.trim().toLocaleUpperCase("vi-VN")} (${campaignReceptionLabel(campaign, now)})`,
+      `🌿 TVD hợp luật: ${money(campaign.income)}`,
+      `🔎 ${publicBankOrigin(campaign.bankName)}${publicCampaignPath(campaign.code)}`, "",
     ]),
     ...statementBlessings,
   ].join("\n");

@@ -1,3 +1,4 @@
+import { campaignEndDate, campaignEndDateSchema } from "@/lib/campaign-reception";
 import type { PrismaClient } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -15,6 +16,7 @@ const updateCampaignSchema = z.object({
   code: z.string().min(1),
   name: z.string().min(1),
   description: z.string().optional().nullable(),
+  endDate: campaignEndDateSchema,
   status: z.enum(["ACTIVE", "PAUSED", "COMPLETED"]),
   keywords: z.array(z.string().min(1)).default([]),
 });
@@ -48,6 +50,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           name: body.name.trim(),
           description: body.description?.trim() || null,
           status: body.status,
+          ...(body.endDate !== undefined ? { endDate: campaignEndDate(body.endDate) } : {}),
           keywords: {
             createMany: {
               data: keywords.map((keyword) => ({

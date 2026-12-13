@@ -7,29 +7,28 @@ function campaign(code: string, status: CampaignSummary["status"] = "ACTIVE"): C
   return { id: code, code, name: `Thiện pháp ${code}`, description: null, status, income: 123456, debit: 100, expenses: 100, refunds: 0, balance: 123356, transactionCount: 2, keywords: [] };
 }
 
-test("combines exactly the selected active campaigns, with a single greeting and blessing", () => {
+test("combines exactly the selected campaigns, with a single greeting and blessing", () => {
   const campaigns = [campaign("tp01"), campaign("tp02"), campaign("tp03"), campaign("tp05", "PAUSED"), campaign("tp06", "COMPLETED")];
   const all = buildCombinedCampaignStatement(campaigns, campaigns.map((item) => item.id));
-  assert.match(all, /của 3 thiện pháp/);
+  assert.match(all, /của 5 thiện pháp/);
   for (const code of ["tp01", "tp02", "tp03"]) assert.ok(all.includes(`/thien-phap/${code}`));
   const two = buildCombinedCampaignStatement(campaigns, ["tp01", "tp03", "tp03", "tp05", "tp06", "deleted"]);
-  assert.match(two, /của 2 thiện pháp/);
+  assert.match(two, /của 4 thiện pháp/);
   assert.ok(two.includes("1. TP01"));
   assert.ok(two.includes("2. TP03"));
-  for (const code of ["tp02", "tp05", "tp06"]) assert.ok(!two.includes(code.toUpperCase()) && !two.includes(`/thien-phap/${code}`));
+  for (const code of ["tp02"]) assert.ok(!two.includes(code.toUpperCase()) && !two.includes(`/thien-phap/${code}`));
   assert.equal(two.split("KÍNH CHÚC QUÝ VỊ").length - 1, 1);
   assert.equal(two.split("🌺 Sādhu! Sādhu! Sādhu!").length - 1, 1);
   assert.equal(buildCombinedCampaignStatement(campaigns, []), "");
   assert.equal(selectedStatementCampaigns(campaigns, ["tp03", "tp01"]).length, 2);
 });
 
-test("preserves TP04 expense details in the combined statement", () => {
-  const text = buildCombinedCampaignStatement([campaign("tp04"), campaign("tp09")], ["tp04", "tp09"], {
-    tp04: [{ transactionDate: "2026-11-03T12:00:00Z", amount: 100, description: "Cúng dường vật thực" }],
-  });
-  assert.match(text, /CHI TIẾT 01 KHOẢN CÚNG DƯỜNG/);
-  assert.match(text, /Cúng dường vật thực/);
-  assert.ok(text.includes("/thien-phap/tp04") && text.includes("/thien-phap/tp09"));
+test("combined entries use a compact goods value and a bare public link, including TP04", () => {
+  const text = buildCombinedCampaignStatement([campaign("tp04"), campaign("tp09")], ["tp04", "tp09"]);
+  assert.equal(text.split("🌿 TVD hợp luật: 123.456").length - 1, 2);
+  assert.doesNotMatch(text, /Tổng hùn phước|Chi tiết|CHI TIẾT|💰/);
+  assert.ok(text.includes("🔎 https://dhamma-group.danasangha.org/thien-phap/tp04"));
+  assert.ok(text.includes("/thien-phap/tp09"));
 });
 
 test("Metta statements use Metta public links and group name, independently of Dhamma", () => {
@@ -42,11 +41,19 @@ test("Metta statements use Metta public links and group name, independently of D
   assert.ok(dhamma.includes("https://dhamma-group.danasangha.org/thien-phap/tp01"));
 });
 
-test("carryover is shown separately from new donations in a closing statement", () => {
+test("compact goods value uses income without adding carryover", () => {
   const item = {...campaign("cdvatthuc"), bankName:"MBBANK" as const, openingBalance:100000, income:320000, expenses:0, balance:420000};
   const text=buildCombinedCampaignStatement([item],[item.id]);
-  assert.match(text,/Số dư chuyển sang/);
-  assert.match(text,/100\.000/);
-  assert.match(text,/320\.000/);
-  assert.match(text,/Tịnh tài hiện tại: 420\.000/);
+  assert.match(text,/TVD hợp luật: 320\.000/);
+  assert.doesNotMatch(text,/100\.000|420\.000|Số dư chuyển sang|Tịnh tài hiện tại/);
+});
+
+ test("combined entries show reception dates and explain TVD only once", () => {
+  const items = [campaign("tp01"), {...campaign("tp02"), endDate: "2026-12-13T16:59:59.999Z"}, {...campaign("tp03"), endDate: "2026-12-12T16:59:59.999Z"}, campaign("tp04", "COMPLETED")];
+  const text = buildCombinedCampaignStatement(items, items.map(item => item.id), new Date("2026-12-13T10:00:00Z"));
+  assert.match(text, /THIỆN PHÁP TP01 \(Đang nhận\)/);
+  assert.match(text, /THIỆN PHÁP TP02 \(Nhận đến hết ngày 13\/12\/2026\)/);
+  assert.match(text, /THIỆN PHÁP TP03 \(Đã kết thúc\)/);
+  assert.match(text, /THIỆN PHÁP TP04 \(Đã kết thúc\)/);
+  assert.equal(text.split("ℹ️ TVD:").length - 1, 1);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { campaignEndDateInput, campaignReceptionLabel } from "@/lib/campaign-reception";
 import { publicBankOrigin } from "@/lib/bank-scope";
 import { AppLoading } from "@/components/app-loading";
 import { CampaignImageExport } from "@/components/campaign-image-export";
@@ -1032,7 +1033,7 @@ function CampaignTable({
                 className="cursor-pointer hover:bg-zinc-50 focus:bg-zinc-50 focus:outline-none"
               >
                 <td data-label="Chọn" className="px-3 py-2" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
-                  <input type="checkbox" aria-label={`Chọn ${campaign.code} vào sao kê tổng hợp`} disabled={campaign.status !== "ACTIVE"} checked={campaign.status === "ACTIVE" && selectedIds.includes(campaign.id)} onChange={(event) => onToggleStatement(campaign.id, event.target.checked)} className="h-4 w-4 accent-emerald-700 disabled:opacity-30" />
+                  <input type="checkbox" aria-label={`Chọn ${campaign.code} vào sao kê tổng hợp`} checked={selectedIds.includes(campaign.id)} onChange={(event) => onToggleStatement(campaign.id, event.target.checked)} className="h-4 w-4 accent-emerald-700 disabled:opacity-30" />
                 </td>
                 <td data-label="Mã" className="whitespace-nowrap px-3 py-2">
                   <span className="rounded-md bg-zinc-950 px-2 py-1 font-mono text-xs font-medium text-white">
@@ -1049,6 +1050,7 @@ function CampaignTable({
                   <span className={`rounded-md border px-2 py-1 text-xs font-medium ${statusClassNames[campaign.status]}`}>
                     {statusLabels[campaign.status]}
                   </span>
+                  <p className="mt-1 text-xs leading-5 text-zinc-500">{campaignReceptionLabel(campaign)}</p>
                 </td>
                 <td data-label="Từ khóa" className="max-w-xs px-3 py-2">
                   <div className="flex flex-wrap gap-1">
@@ -1885,42 +1887,16 @@ function CombinedCampaignStatementTemplate({ campaigns, onSelect, headerActions 
   const [campaignQuery, setCampaignQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
-  const [expenseData, setExpenseData] = useState<{ campaignId: string; transactions: StatementExpense[] } | null>(null);
-  const [expenseError, setExpenseError] = useState<string | null>(null);
-  const [retry, setRetry] = useState(0);
   const activeCampaigns = sortCampaignsForSelection(campaigns.filter((campaign) => campaign.status === "ACTIVE"));
   const completedCampaigns = campaigns.filter((campaign) => campaign.status === "COMPLETED" && campaign.balance === 0);
   const currentCampaigns = campaigns.filter((campaign) => campaign.status !== "COMPLETED" || campaign.balance !== 0);
   const normalizedQuery = normalizeTransferText(campaignQuery);
   const visibleCampaigns = (campaignTab === "current" ? currentCampaigns : completedCampaigns)
     .filter((campaign) => normalizeTransferText(`${campaign.code} ${campaign.name}`).includes(normalizedQuery));
-  const selectableCampaigns = visibleCampaigns.filter((campaign) => campaign.status === "ACTIVE");
+  const selectableCampaigns = visibleCampaigns;
   const selected = selectedStatementCampaigns(campaigns, selectedIds);
-  const detailedCampaign = selected.find((campaign) => campaign.bankName !== "MBBANK" && campaign.code.toLowerCase() === "tp04");
-  const detailedCampaignId = detailedCampaign?.id;
-  const detailedExpensesTotal = detailedCampaign?.expenses;
-  const detailedTransactionCount = detailedCampaign?.transactionCount;
-
-  useEffect(() => {
-    if (!detailedCampaignId) return;
-    const controller = new AbortController();
-    fetch(`/api/campaigns/${detailedCampaignId}/statement-expenses`, { signal: controller.signal })
-      .then((response) => readJson<{ transactions: StatementExpense[] }>(response))
-      .then(({ transactions }) => {
-        setExpenseData({ campaignId: detailedCampaignId, transactions });
-        setExpenseError(null);
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setExpenseError(getErrorMessage(error));
-      });
-    return () => controller.abort();
-  }, [detailedCampaignId, detailedExpensesTotal, detailedTransactionCount, retry]);
-
-  const expenses = expenseData && expenseData.campaignId === detailedCampaignId ? expenseData.transactions : null;
-  const ready = selected.length > 0 && (!detailedCampaign || (expenses !== null &&
-    Math.abs(expenses.reduce((sum, expense) => sum + expense.amount, 0) - detailedCampaign.expenses) < 0.01));
-  const statement = buildCombinedCampaignStatement(campaigns, selectedIds,
-    detailedCampaignId && expenses ? { [detailedCampaignId]: expenses } : {});
+  const ready = selected.length > 0;
+  const statement = buildCombinedCampaignStatement(campaigns, selectedIds);
 
   function select(ids: string[]) {
     setSelectedIds(ids);
@@ -1972,16 +1948,12 @@ function CombinedCampaignStatementTemplate({ campaigns, onSelect, headerActions 
         <div className="mt-4 flex items-center gap-3 text-sm">
           <button type="button" onClick={() => select([...new Set([...selectedIds, ...selectableCampaigns.map((campaign) => campaign.id)])])} className="font-medium text-emerald-700 hover:underline">Chọn tất cả đang hiển thị</button>
           <button type="button" onClick={() => select([])} className="text-zinc-500 hover:underline">Bỏ chọn</button>
-          <span className="text-zinc-500">Đã chọn {selected.length}/{activeCampaigns.length}</span>
+          <span className="text-zinc-500">Đã chọn {selected.length}/{campaigns.length}</span>
         </div>
 
       </> : null}
       <CampaignTable campaigns={visibleCampaigns} onSelect={onSelect} selectedIds={selectedIds} onToggleStatement={(id, checked) => select(checked ? [...selectedIds, id] : selectedIds.filter((item) => item !== id))} />
       {copyError ? <p role="alert" className="mt-3 text-sm text-rose-700">{copyError}</p> : null}
-      {selected.length > 0 && !ready ? <div role="status" className="mt-4 text-sm text-zinc-600">
-        {expenseError ?? (expenses ? "Chi tiết khoản cúng dường chưa khớp tổng chi. Vui lòng thử tải lại." : "Đang tải chi tiết khoản cúng dường…")}
-        {expenseError || expenses ? <button type="button" onClick={() => setRetry((value) => value + 1)} className="ml-2 font-medium underline">Thử lại</button> : null}
-      </div> : null}
       {ready ? <section className="mt-4 overflow-hidden rounded-md border border-zinc-200">
         <div className="flex items-center justify-between gap-3 border-b border-zinc-200 bg-white px-3 py-2">
           <span className="text-sm font-medium text-zinc-700">Nội dung sao kê · {selected.length} thiện pháp</span>
@@ -2319,6 +2291,8 @@ function CampaignModal({
             defaultValue={campaign?.keywords.map((keyword) => keyword.keyword).join("\n") ?? ""}
             placeholder={"cntt10\nchùa tam tạng 10\ncung duong y ao"}
           />
+          <Input name="endDate" type="date" label="Nhận hùn phước đến hết ngày" defaultValue={campaignEndDateInput(campaign?.endDate)} />
+          <p className="text-xs leading-5 text-zinc-500">Để trống nếu chưa có hạn nhận. Nhận đến 23:59 ngày đã chọn, theo giờ Việt Nam; sau đó sao kê hiển thị “Đã kết thúc”.</p>
           <Textarea name="description" label="Ghi chú" rows={3} defaultValue={campaign?.description ?? ""} />
 
           {TRANSFER_BILLS_ENABLED && campaign ? <CampaignBillManager campaign={campaign} /> : null}
@@ -2550,6 +2524,7 @@ function campaignPayloadFromForm(formData: FormData) {
     name: String(formData.get("name") ?? ""),
     description: String(formData.get("description") ?? ""),
     status: String(formData.get("status") ?? "ACTIVE"),
+    endDate: String(formData.get("endDate") ?? "").trim() || null,
     keywords: splitKeywords(String(formData.get("keywords") ?? "")),
   };
 }

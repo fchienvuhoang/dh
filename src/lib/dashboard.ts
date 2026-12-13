@@ -68,6 +68,7 @@ export type CampaignSummary = {
   name: string;
   description: string | null;
   status: "ACTIVE" | "PAUSED" | "COMPLETED";
+  endDate?: string | null;
   income: number;
   debit: number;
   expenses: number;
@@ -293,6 +294,7 @@ async function getDashboardStateAttempt(attempt: number, bank: BankScope): Promi
         name: campaign.name,
         description: campaign.description,
         status: campaign.status,
+        endDate: campaign.endDate?.toISOString() ?? null,
         income,
         debit,
         expenses: expensesAmount,
