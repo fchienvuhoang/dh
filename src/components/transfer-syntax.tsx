@@ -3,7 +3,7 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
-export function TransferSyntax({ code, label = "Cú pháp chuyển khoản" }: { code: string; label?: string }) {
+export function TransferSyntax({ code, label = "Cú pháp chuyển khoản", compact = false }: { code: string; label?: string; compact?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   async function copyCode() {
@@ -35,6 +35,15 @@ export function TransferSyntax({ code, label = "Cú pháp chuyển khoản" }: {
       window.setTimeout(() => setCopied(false), 1800);
     }
   }
+
+  if (compact) return (
+    <button type="button" onClick={copyCode}
+      aria-label={copied ? "Đã sao chép" : `Sao chép ${label.toLowerCase()} ${code}`}
+      className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded text-left font-semibold tabular-nums text-[#641945] hover:underline">
+      <span className="min-w-0 [overflow-wrap:anywhere]">{code}</span>
+      {copied ? <Check size={16} className="shrink-0 text-emerald-700"/> : <Copy size={14} className="shrink-0"/>}
+    </button>
+  );
 
   return (
     <div className="mt-4">

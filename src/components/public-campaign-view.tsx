@@ -151,16 +151,23 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
 
       <main className="public-main mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
         {accepting && (
-          <section aria-label="Hướng dẫn hùn phước" className="mb-5 grid items-center gap-5 bg-white p-5 sm:grid-cols-[1fr_220px] sm:p-7">
+          <section aria-label="Hướng dẫn hùn phước" className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 bg-white px-3 py-2 sm:gap-x-5 sm:px-5">
             <div className="min-w-0">
-              <h2 className="mb-3 flex items-center gap-2 text-xl font-bold text-[#4c173b]"><HeartHandshake size={22}/>Hướng dẫn hùn phước</h2>
-              <p className="text-sm leading-7">Ngân hàng: <strong>Techcombank</strong></p>
-              <p className="text-sm leading-7">Chủ tài khoản: <strong>VŨ HOÀNG CHIẾN</strong></p>
-              <TransferSyntax label="Số tài khoản" code="19030852227998" />
-              <TransferSyntax label="Nội dung chuyển khoản" code={`${data.code.toUpperCase()} – [Họ tên] – [SĐT]`} />
-              <p className="mt-2 text-sm text-zinc-600">Sau khi quét mã, kính mời quý vị điền họ tên và số điện thoại vào nội dung chuyển khoản theo mẫu trên.</p>
+              <h2 className="text-sm font-bold leading-5 text-[#4c173b] sm:text-base">Hướng dẫn hùn phước</h2>
+              <p className="mt-0.5 text-xs leading-5 sm:text-sm">Techcombank <span className="hidden sm:inline">· </span><strong className="block sm:inline">VŨ HOÀNG CHIẾN</strong></p>
+              <div className="flex items-center gap-1.5 text-sm">
+                <span className="text-xs text-zinc-600">STK</span>
+                <TransferSyntax compact label="Số tài khoản" code="19030852227998" />
+              </div>
             </div>
-            <Image src="/assets/dhamma-techcombank.png" alt="Mã QR chuyển khoản Techcombank của Vũ Hoàng Chiến" width={377} height={415} unoptimized className="mx-auto h-auto w-full max-w-[220px]"/>
+            <a href="/assets/dhamma-techcombank.png" target="_blank" rel="noreferrer" aria-label="Phóng to mã QR Techcombank"
+              className="row-start-1 col-start-2 cursor-zoom-in sm:row-span-2 sm:row-start-1">
+              <Image src="/assets/dhamma-techcombank.png" alt="Mã QR Techcombank của Vũ Hoàng Chiến" width={377} height={415} unoptimized className="h-auto w-20 sm:w-24"/>
+            </a>
+            <div className="col-span-2 flex items-center gap-1.5 border-t border-zinc-100 text-[13px] sm:col-span-1 sm:text-sm">
+              <span className="shrink-0 text-xs text-zinc-600">Nội dung CK</span>
+              <TransferSyntax compact label="Nội dung chuyển khoản" code={`${data.code.toUpperCase()} – [Họ tên] – [SĐT]`} />
+            </div>
           </section>
         )}
         {TRANSFER_BILLS_ENABLED && data.bills.some((bill) => !bill.transactionId) ? (
