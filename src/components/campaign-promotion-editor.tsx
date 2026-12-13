@@ -28,6 +28,7 @@ async function posterPng(url:string) {
 }
 
 export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; code:string}) {
+  const pasteBox = useRef<HTMLTextAreaElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const [text,setText] = useState("");
   const content = promotionRuns(text);
@@ -68,13 +69,34 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
     setPoster(data.posterName);
     setVersion(String(Date.now()));
   }
+  async function uploadPastedImage(image: Blob) {
+    if (image.size <= 4 * 1024 * 1024 || !posterTypes.includes(image.type)) return uploadPoster(image);
+    // Clipboard PNGs can be much larger than the original poster.
+    const bitmap = await createImageBitmap(image);
+    try {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Không thể xử lý ảnh. Hãy dán ảnh dưới 4 MB.");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.94, 0.82, 0.7]) {
+        const blob = await new Promise<Blob | null>(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
+        if (blob && blob.size <= 4 * 1024 * 1024) return uploadPoster(blob);
+      }
+      throw new Error("Ảnh sau khi nén vẫn vượt 4 MB. Hãy dán ảnh nhỏ hơn.");
+    } finally { bitmap.close(); }
+  }
   async function pastePoster() {
     let items: ClipboardItems;
     try { items = await navigator.clipboard.read(); }
-    catch { throw new Error("Hãy chọn vùng poster rồi nhấn ⌘V hoặc Ctrl+V để dán ảnh."); }
+    catch { pasteBox.current?.focus(); throw new Error("Nhấn ⌘V hoặc Ctrl+V trong ô dán poster."); }
     for (const item of items) {
       const type = item.types.find(value=>posterTypes.includes(value));
-      if (type) return uploadPoster(await item.getType(type));
+      if (type) return uploadPastedImage(await item.getType(type));
     }
     throw new Error("Hãy sao chép ảnh trước khi dán poster.");
   }
@@ -93,20 +115,25 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
       <div className="min-w-0 space-y-2 rounded-md focus-within:ring-2 focus-within:ring-emerald-500" tabIndex={0} role="group" aria-label="Dán ảnh poster" onPaste={event=>{
         if (busy || !loaded) return;
         event.preventDefault();
-        const file = Array.from(event.clipboardData.files).find(item=>item.type.startsWith("image/"));
-        if (!file) { setError("Hãy sao chép ảnh trước khi dán poster."); return; }
-        void action(()=>uploadPoster(file),"Đã lưu poster.");
+        const file = Array.from(event.clipboardData.files).find(item=>item.type.startsWith("image/"))
+          ?? Array.from(event.clipboardData.items).find(item=>item.kind==="file" && item.type.startsWith("image/"))?.getAsFile();
+        if (!file) { setError("Hãy chọn “Sao chép hình ảnh” thay vì sao chép đường dẫn."); return; }
+        void action(()=>uploadPastedImage(file),"Đã lưu poster.");
       }}>
         <p className="text-xs font-semibold">Poster kêu gọi</p>
-        {poster ? <a href={posterUrl} target="_blank" rel="noreferrer" title="Mở poster kích thước đầy đủ"><Image src={posterUrl} alt={`Poster kêu gọi ${code}`} width={360} height={480} unoptimized className="max-h-64 w-full rounded-md border bg-white object-contain" /></a> : <div className="rounded-md border border-dashed border-zinc-300 bg-white px-3 py-8 text-center text-xs text-zinc-400">Chưa có poster</div>}
+        {poster ? <a href={posterUrl} target="_blank" rel="noreferrer" title="Mở poster kích thước đầy đủ"><Image src={posterUrl} alt={`Poster kêu gọi ${code}`} width={360} height={480} unoptimized className="max-h-64 w-full rounded-md border bg-white object-contain" /></a> : null}
+        <textarea ref={pasteBox} aria-label="Dán ảnh poster" rows={3} value="" onChange={()=>{}}
+          disabled={!loaded} readOnly={busy} spellCheck={false}
+          placeholder={poster ? "Nhấn vào đây, dán ảnh mới để thay poster (⌘V / Ctrl+V)" : "Nhấn vào đây rồi dán ảnh bằng ⌘V hoặc Ctrl+V"}
+          className="block w-full resize-none rounded-md border-2 border-dashed border-emerald-400 bg-white p-3 text-center text-xs leading-5 placeholder:text-emerald-800 focus:outline-2 focus:outline-emerald-600"/>
+        <button type="button" className={`${buttonClass} w-full`} disabled={busy || !loaded} onClick={()=>void action(pastePoster,"Đã lưu poster.")}>Dán poster</button>
+        <p className="text-xs text-zinc-500">Ảnh dán được lưu ngay. Ảnh trên 4 MB sẽ được nén tự động.</p>
         <label className={`${buttonClass} w-full ${busy || !loaded ? "pointer-events-none opacity-50" : "cursor-pointer"}`}><ImagePlus size={14}/>{poster ? "Đổi poster" : "Tải poster lên"}
           <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || !loaded} className="sr-only" onChange={event=>{
             const file=event.currentTarget.files?.[0];event.currentTarget.value="";
             if (file) void action(()=>uploadPoster(file),"Đã lưu poster.");
           }}/>
         </label>
-        <button type="button" className={`${buttonClass} w-full`} disabled={busy || !loaded} onClick={()=>void action(pastePoster,"Đã lưu poster.")}>Dán poster</button>
-        <p className="text-xs text-zinc-500">Chọn vùng poster rồi nhấn ⌘V hoặc Ctrl+V để dán và lưu ngay{poster ? " thay poster hiện tại" : ""}.</p>
         <p className="text-xs text-zinc-500">JPG, PNG, WebP · tối đa 4 MB</p>
         {poster ? <>
           <button type="button" className={`${buttonClass} w-full`} disabled={busy} onClick={()=>void action(async()=>{
