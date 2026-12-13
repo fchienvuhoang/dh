@@ -1,5 +1,6 @@
 "use client";
 
+import { useModalEscape } from "./use-modal-escape";
 import { ArrowDownLeft, ArrowUpRight, CircleCheck, Copy, Download, HeartHandshake, Info, Link2, Loader2, Search, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,6 +29,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
   const [transactionFilter, setTransactionFilter] = useState("Tất cả");
   const [selectedTransaction, setSelectedTransaction] = useState<PublicCampaignTransaction | null>(null);
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
+  useModalEscape(() => setSelectedBillId(null), 90, TRANSFER_BILLS_ENABLED && !!selectedBillId);
   const normalizedQuery = normalizeTransferText(query);
 
   const transactionFilters = ["Tất cả", ...new Set(data.transactions.map((transaction) => transactionMeta(transaction).label))];
@@ -301,18 +303,14 @@ export function TransactionReceiptModal({
   const [copyNotice, setCopyNotice] = useState("");
   const meta = transactionMeta(transaction);
 
+  useModalEscape(onClose, 50);
   useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", closeOnEscape);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", closeOnEscape);
       document.body.style.overflow = previousOverflow;
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div

@@ -1,5 +1,6 @@
 "use client";
 
+import { useModalEscape } from "./use-modal-escape";
 import { campaignEndDateInput, campaignReceptionLabel } from "@/lib/campaign-reception";
 import { CampaignPromotionEditor } from "@/components/campaign-promotion-editor";
 import { publicBankOrigin } from "@/lib/bank-scope";
@@ -1438,6 +1439,7 @@ function RefundLinkModal({
     });
   }
 
+  useModalEscape(onClose, 70);
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-zinc-950/40 px-3 py-5 sm:px-4 sm:py-8">
       <div className="w-full max-w-4xl rounded-md border border-zinc-200 bg-white shadow-xl">
@@ -1641,6 +1643,7 @@ function AllocationModal({
     );
   }
 
+  useModalEscape(onClose, 60);
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-zinc-950/40 px-4 py-8">
       <div className="w-full max-w-2xl rounded-md border border-zinc-200 bg-white shadow-xl">
@@ -2223,6 +2226,7 @@ function CampaignModal({
   const campaign = state.mode === "edit" ? state.campaign : null;
   const canDelete = campaign ? campaign.transactionCount === 0 : false;
 
+  useModalEscape(onClose, 50);
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-zinc-950/40 px-4 py-8">
       <div className="w-full max-w-2xl rounded-md border border-zinc-200 bg-white shadow-xl">
