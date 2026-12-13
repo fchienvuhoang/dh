@@ -1,4 +1,3 @@
-import { publicPromotion } from "./campaign-promotion";
 import { activeBankTransactionWhere, getBankLedger, ledgerOpeningForCampaign } from "@/lib/bank-ledger";
 import { type BankScope } from "@/lib/bank-scope";
 import { revalidateTag, unstable_cache } from "next/cache";
@@ -9,17 +8,17 @@ import { redactPhoneNumbers } from "@/lib/privacy";
 import { makeCampaignCode } from "@/lib/text";
 import { TRANSFER_BILLS_ENABLED } from "@/lib/features";
 
-const PUBLIC_CAMPAIGN_DATA_CACHE_VERSION = "campaign-promotion-v12";
+const PUBLIC_CAMPAIGN_DATA_CACHE_VERSION = "campaign-transfer-v13";
 const PUBLIC_CAMPAIGN_LIST_TAG = "public-campaign-list";
 
 export type ActivePublicCampaign = {
+  endDate: Date | string | null;
   code: string;
   name: string;
   description: string | null;
 };
 
 export type PublicCampaignData = {
-  promotion?: ReturnType<typeof publicPromotion>;
   endDate?: string | null;
   bankName: string;
   openingBalance: number;
@@ -83,7 +82,9 @@ export async function getActivePublicCampaigns(bank: BankScope = "TECHCOMBANK"):
   const prisma = getPrisma();
   return withDatabaseReadRetry(() => prisma.campaign.findMany({
     where: { status: "ACTIVE", bankName: bank },
+    // Filter expiry after reading the cached list.
     select: {
+      endDate: true,
       code: true,
       name: true,
       description: true,
@@ -92,11 +93,12 @@ export async function getActivePublicCampaigns(bank: BankScope = "TECHCOMBANK"):
   }));
 }
 
-export function getCachedActivePublicCampaigns(bank: BankScope = "TECHCOMBANK") {
-  return unstable_cache(() => getActivePublicCampaigns(bank), ["active-public-campaigns-bank-v3", bank], {
+export async function getCachedActivePublicCampaigns(bank: BankScope = "TECHCOMBANK") {
+  const rows = await unstable_cache(() => getActivePublicCampaigns(bank), ["active-public-campaigns-bank-v4", bank], {
     revalidate: false,
     tags: [PUBLIC_CAMPAIGN_LIST_TAG],
   })();
+  return rows.filter(row => !row.endDate || new Date(row.endDate).getTime() >= Date.now());
 }
 
 export function invalidatePublicCampaignListCache() {
@@ -156,7 +158,6 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
       description: true,
       status: true,
       endDate: true,
-      promotion: { select: { content: true } },
     },
   });
 
@@ -327,7 +328,6 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
     description: campaign.description,
     status: campaign.status,
     endDate: campaign.endDate?.toISOString() ?? null,
-    promotion: campaign.status === "ACTIVE" ? publicPromotion(campaign.promotion?.content) : null,
     income,
     expenses,
     refunds,
@@ -358,7 +358,7 @@ export async function getCachedPublicCampaignData(code: string, bank: BankScope 
     { revalidate: 60, tags: [publicCampaignTag(normalizedCode)] },
   )();
   if (data?.endDate && Date.now() > Date.parse(data.endDate)) {
-    return { ...data, status: "COMPLETED" as const, promotion: null };
+    return { ...data, status: "COMPLETED" as const };
   }
   return data;
 }

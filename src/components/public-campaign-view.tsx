@@ -24,8 +24,26 @@ const statusClassNames = {
 };
 
 export function PublicCampaignView({ data, showAccounting = true }: { data: PublicCampaignData; showAccounting?: boolean }) {
-  const status = data.status;
-  const promotion = status === "ACTIVE" ? data.promotion : null;
+  const [expiredAt, setExpiredAt] = useState<string | null>(null);
+  useEffect(() => {
+    const end = data.endDate;
+    if (!end || data.status !== "ACTIVE") return;
+    let timer: ReturnType<typeof setTimeout>;
+    function checkDeadline() {
+      clearTimeout(timer);
+      const delay = Date.parse(end!) - Date.now() + 1;
+      if (delay > 0) timer = setTimeout(checkDeadline, Math.min(delay, 2147483647));
+      else setExpiredAt(end!);
+    }
+    checkDeadline();
+    document.addEventListener("visibilitychange", checkDeadline);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", checkDeadline);
+    };
+  }, [data.endDate, data.status]);
+  const status = data.endDate && expiredAt === data.endDate ? "COMPLETED" : data.status;
+  const accepting = data.bankName === "TECHCOMBANK" && status === "ACTIVE";
   const isMetta = data.bankName === "MBBANK";
   const showMettaAccounting = isMetta && showAccounting;
   const [query, setQuery] = useState("");
@@ -132,20 +150,17 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
       </header>
 
       <main className="public-main mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
-        {promotion && (
-          <section className="mb-5 bg-white p-5 sm:p-7" aria-label="Nội dung hùn phước">
-            <details open>
-              <summary className="cursor-pointer text-lg font-bold">Nội dung hùn phước</summary>
-              <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-                <p className="whitespace-pre-wrap text-base leading-7 [overflow-wrap:anywhere]">{promotion.text}</p>
-                <aside className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
-                  <h2 className="flex items-center gap-2 font-semibold"><Copy size={16}/>Sao chép nhanh</h2>
-                  {promotion.account && <TransferSyntax label="Số tài khoản" code={promotion.account} />}
-                  <TransferSyntax label="Mã thiện pháp" code={data.code} />
-                  <p className="mt-3 text-sm leading-5">Vui lòng ghi mã thiện pháp trong nội dung chuyển khoản theo hướng dẫn của nhóm.</p>
-                </aside>
-              </div>
-            </details>
+        {accepting && (
+          <section aria-label="Hướng dẫn hùn phước" className="mb-5 grid items-center gap-5 bg-white p-5 sm:grid-cols-[1fr_220px] sm:p-7">
+            <div className="min-w-0">
+              <h2 className="mb-3 flex items-center gap-2 text-xl font-bold text-[#4c173b]"><HeartHandshake size={22}/>Hướng dẫn hùn phước</h2>
+              <p className="text-sm leading-7">Ngân hàng: <strong>Techcombank</strong></p>
+              <p className="text-sm leading-7">Chủ tài khoản: <strong>VŨ HOÀNG CHIẾN</strong></p>
+              <TransferSyntax label="Số tài khoản" code="19030852227998" />
+              <TransferSyntax label="Nội dung chuyển khoản" code={`${data.code.toUpperCase()} – [Họ tên] – [SĐT]`} />
+              <p className="mt-2 text-sm text-zinc-600">Sau khi quét mã, kính mời quý vị điền họ tên và số điện thoại vào nội dung chuyển khoản theo mẫu trên.</p>
+            </div>
+            <Image src="/assets/dhamma-techcombank.png" alt="Mã QR chuyển khoản Techcombank của Vũ Hoàng Chiến" width={377} height={415} unoptimized className="mx-auto h-auto w-full max-w-[220px]"/>
           </section>
         )}
         {TRANSFER_BILLS_ENABLED && data.bills.some((bill) => !bill.transactionId) ? (
