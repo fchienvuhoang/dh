@@ -28,7 +28,7 @@ test("MB uses the approved group announcement without transaction details or tot
   assert.match(text,/Cúng dường vật thực tới Tăng đoàn/);
   assert.match(text,/cô Diệu Quy để sắp xếp danh sách hồi hướng/);
   assert.ok(!text.includes("Tổng thu") && !text.includes("Tổng chi") && !text.includes("Tổng hùn phước"));
-  assert.equal(text.split("https://metta.danasangha.org/thien-phap/cdvatthuc").length-1,1);
+  assert.equal(text.split("https://metta.danasangha.org/tp/cdvatthuc").length-1,1);
   assert.ok(!text.includes("420.000"));
   assert.match(buildShareSummary("TECHCOMBANK",rows),/First receipt/);
   assert.match(buildShareSummary("TECHCOMBANK",rows),/https:\/\/dhamma-group.danasangha.org/);

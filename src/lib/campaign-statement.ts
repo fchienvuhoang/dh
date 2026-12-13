@@ -101,7 +101,7 @@ export function shortVietnamDate(value: string) {
 }
 
 function publicCampaignPath(code: string) {
-  return `/thien-phap/${encodeURIComponent(code)}`;
+  return `/tp/${encodeURIComponent(code)}`;
 }
 
 function money(value: number) {

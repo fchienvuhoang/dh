@@ -2146,7 +2146,7 @@ function CampaignBillManager({ campaign }: { campaign: CampaignSummary }) {
               <div className="mt-3 flex flex-wrap gap-2">
                 {bills?.filter((bill) => bill.transactionId === expense.id).map((bill) => (
                   <div key={bill.id} className="rounded border p-2">
-                    <a href={`/thien-phap/media/${bill.id}`} target="_blank" rel="noreferrer"><Image src={`/thien-phap/media/${bill.id}`} alt={bill.title ?? expense.description} width={120} height={160} unoptimized className="h-40 w-30 object-contain" /></a>
+                    <a href={`/tp/media/${bill.id}`} target="_blank" rel="noreferrer"><Image src={`/tp/media/${bill.id}`} alt={bill.title ?? expense.description} width={120} height={160} unoptimized className="h-40 w-30 object-contain" /></a>
                     <button type="button" disabled={deletingId === bill.id} onClick={() => void deleteBill(bill)} className="mt-1 text-xs text-rose-600">Xóa bill</button>
                   </div>
                 ))}
@@ -2165,14 +2165,14 @@ function CampaignBillManager({ campaign }: { campaign: CampaignSummary }) {
             {bills.filter((bill) => !bill.transactionId).map((bill) => (
               <article key={bill.id} className="overflow-hidden rounded-md border border-zinc-200 bg-white">
                 <a
-                  href={`/thien-phap/media/${bill.id}`}
+                  href={`/tp/media/${bill.id}`}
                   target="_blank"
                   rel="noreferrer"
                   className="relative block aspect-[3/4] bg-zinc-100"
                   title={`Mở ảnh ${bill.originalName}`}
                 >
                   <Image
-                    src={`/thien-phap/media/${bill.id}`}
+                    src={`/tp/media/${bill.id}`}
                     alt={`Bill chuyển tiền ${bill.originalName}`}
                     fill
                     unoptimized
@@ -2534,7 +2534,7 @@ function campaignPayloadFromForm(formData: FormData) {
 }
 
 function publicCampaignPath(code: string, bank?: string) {
-  return `${publicBankOrigin(bank)}/thien-phap/${encodeURIComponent(code)}`;
+  return `${publicBankOrigin(bank)}/tp/${encodeURIComponent(code)}`;
 }
 
 async function readJson<T>(response: Response): Promise<T> {

@@ -45,7 +45,7 @@ export default async function ActiveCampaignsPage() {
                 {campaign.description ? <p className="public-tile-description">{campaign.description}</p> : null}
                 <div className="public-tile-bottom">
                   <TransferSyntax code={campaign.code} />
-                  <Link href={`/thien-phap/${encodeURIComponent(campaign.code)}`} className="public-tile-link">Xem chi tiết thiện pháp<ArrowUpRight size={18} /></Link>
+                  <Link href={`/tp/${encodeURIComponent(campaign.code)}`} className="public-tile-link">Xem chi tiết thiện pháp<ArrowUpRight size={18} /></Link>
                 </div>
               </article>
             ))}

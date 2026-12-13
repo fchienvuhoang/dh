@@ -11,12 +11,12 @@ test("combines exactly the selected campaigns, with a single greeting and blessi
   const campaigns = [campaign("tp01"), campaign("tp02"), campaign("tp03"), campaign("tp05", "PAUSED"), campaign("tp06", "COMPLETED")];
   const all = buildCombinedCampaignStatement(campaigns, campaigns.map((item) => item.id));
   assert.match(all, /của 5 thiện pháp/);
-  for (const code of ["tp01", "tp02", "tp03"]) assert.ok(all.includes(`/thien-phap/${code}`));
+  for (const code of ["tp01", "tp02", "tp03"]) assert.ok(all.includes(`/tp/${code}`));
   const two = buildCombinedCampaignStatement(campaigns, ["tp01", "tp03", "tp03", "tp05", "tp06", "deleted"]);
   assert.match(two, /của 4 thiện pháp/);
   assert.ok(two.includes("1. TP01"));
   assert.ok(two.includes("2. TP03"));
-  for (const code of ["tp02"]) assert.ok(!two.includes(code.toUpperCase()) && !two.includes(`/thien-phap/${code}`));
+  for (const code of ["tp02"]) assert.ok(!two.includes(code.toUpperCase()) && !two.includes(`/tp/${code}`));
   assert.equal(two.split("KÍNH CHÚC QUÝ VỊ").length - 1, 1);
   assert.equal(two.split("🌺 Sādhu! Sādhu! Sādhu!").length - 1, 1);
   assert.equal(buildCombinedCampaignStatement(campaigns, []), "");
@@ -27,18 +27,18 @@ test("combined entries use a compact goods value and a bare public link, includi
   const text = buildCombinedCampaignStatement([campaign("tp04"), campaign("tp09")], ["tp04", "tp09"]);
   assert.equal(text.split("🌿 TVD hợp luật: 123.456").length - 1, 2);
   assert.doesNotMatch(text, /Tổng hùn phước|Chi tiết|CHI TIẾT|💰/);
-  assert.ok(text.includes("🔎 https://dhamma-group.danasangha.org/thien-phap/tp04"));
-  assert.ok(text.includes("/thien-phap/tp09"));
+  assert.ok(text.includes("🔎 https://dhamma-group.danasangha.org/tp/tp04"));
+  assert.ok(text.includes("/tp/tp09"));
 });
 
 test("Metta statements use Metta public links and group name, independently of Dhamma", () => {
   const mb = { ...campaign("tp01"), bankName: "MBBANK" as const };
   const metta = buildCombinedCampaignStatement([mb], [mb.id]);
-  assert.ok(metta.includes("https://metta.danasangha.org/thien-phap/tp01"));
+  assert.ok(metta.includes("https://metta.danasangha.org/tp/tp01"));
   assert.ok(metta.includes("Metta cập nhật sao kê"));
   assert.ok(!metta.includes("Dhamma Group"));
   const dhamma = buildCombinedCampaignStatement([campaign("tp01")], ["tp01"]);
-  assert.ok(dhamma.includes("https://dhamma-group.danasangha.org/thien-phap/tp01"));
+  assert.ok(dhamma.includes("https://dhamma-group.danasangha.org/tp/tp01"));
 });
 
 test("compact goods value uses income without adding carryover", () => {
@@ -70,11 +70,11 @@ KÍNH CHÚC QUÝ VỊ AN VUI TRONG CHÁNH PHÁP.
 
 1. TP26 — THIỆN PHÁP THỨ NHẤT (Đang nhận)
 🌿 TVD hợp luật: 26.325.999 ₫
-🔎 https://dhamma-group.danasangha.org/thien-phap/tp26
+🔎 https://dhamma-group.danasangha.org/tp/tp26
 
 2. TP27 — THIỆN PHÁP THỨ HAI (Đang nhận)
 🌿 TVD hợp luật: 6.866.000 ₫
-🔎 https://dhamma-group.danasangha.org/thien-phap/tp27
+🔎 https://dhamma-group.danasangha.org/tp/tp27
 
 🌺 Sādhu! Sādhu! Sādhu!
 Lành thay! Lành thay! Lành thay!

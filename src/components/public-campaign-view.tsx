@@ -76,7 +76,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
                     sizes="64px"
                     className="scale-[1.16] object-cover"
                   />
-                </span> : <Link href="/thien-phap" className="metta-wordmark"><HeartHandshake className="h-6 w-6" />Metta<span className="sr-only"> · Các thiện pháp</span></Link>}
+                </span> : <Link href="/tp" className="metta-wordmark"><HeartHandshake className="h-6 w-6" />Metta<span className="sr-only"> · Các thiện pháp</span></Link>}
                 <span className="rounded-md bg-[#4c173b] px-3 py-1.5 font-mono text-xs font-semibold text-white shadow-sm">
                   Thiện pháp {data.code}
                 </span>
@@ -148,7 +148,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
                 >
                   <span className="relative block h-32 overflow-hidden bg-zinc-100 sm:h-auto sm:aspect-[3/4]">
                     <Image
-                      src={`/thien-phap/media/${bill.id}`}
+                      src={`/tp/media/${bill.id}`}
                       alt={`Bill chuyển tiền số ${index + 1} của thiện pháp ${data.code}`}
                       fill
                       unoptimized
@@ -233,7 +233,7 @@ export function PublicCampaignView({ data, showAccounting = true }: { data: Publ
           </button>
           <div className="relative h-full max-h-[90vh] w-full max-w-4xl">
             <Image
-              src={`/thien-phap/media/${selectedBillId}`}
+              src={`/tp/media/${selectedBillId}`}
               alt="Bill chuyển tiền được phóng lớn"
               fill
               unoptimized

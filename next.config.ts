@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/import": ["./node_modules/.pnpm/pdfjs-dist@*/node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"],
   },
+  async redirects() {
+    return [{ source: "/thien-phap/:path*", destination: "/tp/:path*", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/pwa-recovery.html", headers: [{ key: "Cache-Control", value: "no-store" }] },

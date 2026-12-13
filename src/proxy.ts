@@ -6,6 +6,7 @@ const PUBLIC_PREFIXES = [
   "/khoi-dong",
   "/dang-nhap",
   "/thien-phap",
+  "/tp",
   "/bao-cao",
   "/api/auth",
   "/api/viewer",
@@ -17,7 +18,7 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (pathname === "/" && publicBankForHost(request.headers.get("host")) === "MBBANK") {
     const publicUrl = request.nextUrl.clone();
-    publicUrl.pathname = "/thien-phap";
+    publicUrl.pathname = "/tp";
     return NextResponse.rewrite(publicUrl);
   }
 
