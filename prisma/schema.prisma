@@ -95,6 +95,7 @@ model Campaign {
   allocations  TransactionAllocation[]
   expenses     Expense[]
   bills        CampaignBill[]
+  promotion CampaignPromotion?
   ledgerOpenings BankLedger[]
 
   @@index([status, createdAt])
@@ -226,4 +227,14 @@ model Expense {
 
   @@index([spentAt])
   @@index([campaignId, spentAt])
+}
+
+model CampaignPromotion {
+  campaignId String @id
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  content Json @default("[]")
+  posterData Bytes? @db.ByteA
+  posterMimeType String?
+  posterName String?
+  updatedAt DateTime @updatedAt
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { campaignEndDateInput, campaignReceptionLabel } from "@/lib/campaign-reception";
+import { CampaignPromotionEditor } from "@/components/campaign-promotion-editor";
 import { publicBankOrigin } from "@/lib/bank-scope";
 import { AppLoading } from "@/components/app-loading";
 import { CampaignImageExport } from "@/components/campaign-image-export";
@@ -2295,6 +2296,8 @@ function CampaignModal({
           <p className="text-xs leading-5 text-zinc-500">Để trống nếu chưa có hạn nhận. Nhận đến 23:59 ngày đã chọn, theo giờ Việt Nam; sau đó sao kê hiển thị “Đã kết thúc”.</p>
           <Textarea name="description" label="Ghi chú" rows={3} defaultValue={campaign?.description ?? ""} />
 
+          {campaign ? <CampaignPromotionEditor key={campaign.id} campaignId={campaign.id} code={campaign.code} /> : <p className="text-xs text-zinc-500">Tạo thiện pháp trước để lưu poster và nội dung kêu gọi.</p>}
+
           {TRANSFER_BILLS_ENABLED && campaign ? <CampaignBillManager campaign={campaign} /> : null}
           {campaign ? <CampaignStatementTemplate campaign={campaign} /> : null}
           {campaign ? <CampaignImageExport key={`${campaign.id}-${campaign.code}-${campaign.name}`} code={campaign.code} name={campaign.name} /> : null}
@@ -2526,6 +2529,7 @@ function campaignPayloadFromForm(formData: FormData) {
     status: String(formData.get("status") ?? "ACTIVE"),
     endDate: String(formData.get("endDate") ?? "").trim() || null,
     keywords: splitKeywords(String(formData.get("keywords") ?? "")),
+    ...(formData.has("promotionContent") ? { promotionContent: JSON.parse(String(formData.get("promotionContent"))) } : {}),
   };
 }
 

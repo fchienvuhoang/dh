@@ -1,3 +1,4 @@
+import { promotionContentSchema } from "@/lib/campaign-promotion";
 import { campaignEndDate, campaignEndDateSchema } from "@/lib/campaign-reception";
 import type { PrismaClient } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -19,6 +20,7 @@ const updateCampaignSchema = z.object({
   endDate: campaignEndDateSchema,
   status: z.enum(["ACTIVE", "PAUSED", "COMPLETED"]),
   keywords: z.array(z.string().min(1)).default([]),
+  promotionContent: promotionContentSchema.optional(),
 });
 
 type TransactionClient = Omit<
@@ -50,6 +52,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           name: body.name.trim(),
           description: body.description?.trim() || null,
           status: body.status,
+          ...(body.promotionContent !== undefined ? {promotion: {upsert: {create: {content: body.promotionContent}, update: {content: body.promotionContent}}}} : {}),
           ...(body.endDate !== undefined ? { endDate: campaignEndDate(body.endDate) } : {}),
           keywords: {
             createMany: {
