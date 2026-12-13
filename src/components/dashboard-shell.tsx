@@ -803,16 +803,9 @@ function TransactionTable({
           </span>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <select
-            aria-label="Thiện pháp để gán các giao dịch đã chọn"
-            value={bulkCampaignId}
-            disabled={busy || pendingTransactionId !== null}
-            onChange={(event) => setBulkCampaignId(event.target.value)}
-            className={`min-h-10 min-w-60 rounded-md border px-3 py-2 text-sm font-medium shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:opacity-60 ${campaignSelectClassName(bulkCampaignId, sortedCampaigns)}`}
-          >
-            <option value="">Chọn thiện pháp để gán</option>
-            <CampaignOptionGroups campaigns={sortedCampaigns} />
-          </select>
+          <SearchableCampaignSelect campaigns={sortedCampaigns} value={bulkCampaignId}
+            label="Thiện pháp để gán các giao dịch đã chọn" placeholder="Chọn thiện pháp để gán"
+            disabled={busy || pendingTransactionId !== null} onChange={setBulkCampaignId} />
           <button
             type="button"
             disabled={
@@ -937,17 +930,11 @@ function TransactionTable({
                 </td>
                 <td data-label="Gán" className="px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <select
-                      value={transaction.campaign?.id ?? ""}
+                    <SearchableCampaignSelect campaigns={sortedCampaigns} value={transaction.campaign?.id ?? ""}
+                      label={`Gán thiện pháp cho giao dịch ${transaction.id}`}
+                      placeholder={transaction.allocations.length > 0 ? "Đã chia" : "Chưa phân loại"}
                       disabled={pendingTransactionId === transaction.id || busy}
-                      onChange={(event) => onAssign(transaction.id, event.target.value || null)}
-                      className={`w-56 rounded-md border px-3 py-2 text-xs font-medium shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:cursor-wait disabled:opacity-70 ${campaignSelectClassName(transaction.campaign?.id, sortedCampaigns)}`}
-                    >
-                      <option value="">
-                        {transaction.allocations.length > 0 ? "Đã chia" : "Chưa phân loại"}
-                      </option>
-                      <CampaignOptionGroups campaigns={sortedCampaigns} />
-                    </select>
+                      onChange={(value) => onAssign(transaction.id, value || null)} />
                     {pendingTransactionId === transaction.id ? (
                       <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-emerald-700">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1243,17 +1230,10 @@ function DebitTransactionTable({
                 </td>
                 <td data-label="Gán / liên kết" className="px-3 py-2 align-top">
                   <div className="flex flex-col items-start gap-2">
-                    <select
-                      value={transaction.campaign?.id ?? ""}
-                        disabled={pendingTransactionId === transaction.id}
-                      onChange={(event) =>
-                        onAssign(transaction.id, event.target.value || null, transaction.outflowType)
-                      }
-                      className={`w-56 rounded-md border px-3 py-2 text-xs font-medium shadow-sm outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 disabled:cursor-wait disabled:opacity-70 ${campaignSelectClassName(transaction.campaign?.id, sortedCampaigns)}`}
-                    >
-                      <option value="">Chưa gán</option>
-                      <CampaignOptionGroups campaigns={sortedCampaigns} />
-                    </select>
+                    <SearchableCampaignSelect campaigns={sortedCampaigns} value={transaction.campaign?.id ?? ""}
+                      label={`Gán thiện pháp cho khoản chi ${transaction.id}`} placeholder="Chưa gán"
+                      disabled={pendingTransactionId === transaction.id}
+                      onChange={(value) => onAssign(transaction.id, value || null, transaction.outflowType)} />
                     {pendingTransactionId === transaction.id ? (
                       <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-emerald-700">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1696,20 +1676,10 @@ function AllocationModal({
           <div className="space-y-2">
             {rows.map((row, index) => (
               <div key={index} className="grid grid-cols-[1fr_1fr_auto] gap-2">
-                <select
-                  value={row.campaignId}
-                  onChange={(event) => updateRow(index, { campaignId: event.target.value })}
-                  className="min-w-0 rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium shadow-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
-                  required
-                >
-                  <option value="">Chọn thiện pháp</option>
-                  <CampaignOptionGroups
-                    campaigns={availableCampaigns}
-                    currentCampaignId={row.campaignId}
-                    disabledCampaignIds={selectedCampaignIds}
-                    showName
-                  />
-                </select>
+                <SearchableCampaignSelect campaigns={availableCampaigns} value={row.campaignId}
+                  label={`Thiện pháp nhận phân bổ ${index + 1}`} placeholder="Chọn thiện pháp"
+                  onChange={(value) => updateRow(index, { campaignId: value })}
+                  disabledCampaignIds={selectedCampaignIds} required />
                 <input
                   type="number"
                   min="1"
@@ -1814,11 +1784,48 @@ async function copyToClipboard(text: string) {
   return didCopy;
 }
 
+function SearchableCampaignSelect({ campaigns, value, onChange, label, placeholder, disabled = false, disabledCampaignIds = [], required = false }: {
+  campaigns: CampaignSummary[];
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  placeholder: string;
+  disabled?: boolean;
+  disabledCampaignIds?: string[];
+  required?: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const normalizedQuery = normalizeTransferText(query);
+  const matches = campaigns.filter((campaign) => normalizeTransferText(`${campaign.code} ${campaign.name}`).includes(normalizedQuery));
+  const selected = campaigns.find((campaign) => campaign.id === value);
+  // Keep the current value available while searching so filtering never unassigns it.
+  const options = selected && !matches.some((campaign) => campaign.id === value) ? [selected, ...matches] : matches;
+  return (
+    <div className="w-full min-w-0 space-y-1 sm:min-w-48">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2 top-2.5 h-3.5 w-3.5 text-zinc-400" />
+        <input type="search" value={query} disabled={disabled} onChange={(event) => setQuery(event.target.value)}
+          aria-label={`Tìm kiếm: ${label}`} placeholder="Tìm mã hoặc tên thiện pháp..."
+          className="min-h-9 w-full rounded-md border border-zinc-300 bg-white py-2 pl-7 pr-2 text-xs disabled:opacity-60" />
+      </div>
+      <select value={value} onChange={(event) => { onChange(event.target.value); setQuery(""); }}
+        aria-label={label} disabled={disabled} required={required}
+        title={selected ? `${selected.code} — ${selected.name}` : placeholder}
+        className={`min-h-10 w-full rounded-md border px-2 py-2 text-xs font-medium disabled:opacity-60 ${campaignSelectClassName(value, campaigns)}`}>
+        <option value="">{placeholder}</option>
+        <CampaignOptionGroups campaigns={options} currentCampaignId={value} disabledCampaignIds={disabledCampaignIds} />
+      </select>
+      {selected ? <p className="break-words text-xs leading-5 text-zinc-600">{selected.name}</p> : null}
+      {normalizedQuery && matches.length === 0 ? <p role="status" className="text-xs text-zinc-500">Không tìm thấy thiện pháp phù hợp.</p> : null}
+    </div>
+  );
+}
+
 function CampaignOptionGroups({
   campaigns,
   currentCampaignId,
   disabledCampaignIds = [],
-  showName = false,
+  showName = true,
 }: {
   campaigns: CampaignSummary[];
   currentCampaignId?: string;
