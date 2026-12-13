@@ -3,10 +3,12 @@
 import { useDashboardRefresh } from "./dashboard-rest";
 import type { CampaignSummary } from "@/lib/dashboard";
 import Image from "next/image";
-import { Check, Copy, Download, ImagePlus, Save } from "lucide-react";
+import { Check, Copy, Download, ImagePlus, Save, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { promotionContentSchema, promotionRuns, promotionText, promotionZaloText, type PromotionRun } from "@/lib/campaign-promotion";
 import { copyElementAsPng, downloadElementAsPng } from "@/lib/download-element-image";
+
+import { preparePoster, posterLimitMB } from "@/lib/prepare-poster";
 
 type Promotion = {content:PromotionRun[]; posterName:string|null; updatedAt:string|null};
 const buttonClass = "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-2 text-xs font-medium hover:bg-zinc-50 disabled:opacity-50";
@@ -65,7 +67,7 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
   const posterTypes = ["image/png","image/jpeg","image/webp"];
   async function uploadPoster(file: Blob) {
     if (!posterTypes.includes(file.type)) throw new Error("Vui lòng chọn ảnh PNG, JPG hoặc WebP.");
-    if (file.size > 4*1024*1024) throw new Error("Poster tối đa 4 MB.");
+    file = await preparePoster(file);
     const body = new FormData();
     body.set("file",file,file instanceof File ? file.name : "poster."+file.type.split("/")[1]);
     const data = await json<{posterName:string}>(await fetch(`${endpoint}/poster`,{method:"POST",body}));
@@ -73,34 +75,13 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
     setVersion(String(Date.now()));
     refresh();
   }
-  async function uploadPastedImage(image: Blob) {
-    if (image.size <= 4 * 1024 * 1024 || !posterTypes.includes(image.type)) return uploadPoster(image);
-    // Clipboard PNGs can be much larger than the original poster.
-    const bitmap = await createImageBitmap(image);
-    try {
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Không thể xử lý ảnh. Hãy dán ảnh dưới 4 MB.");
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      for (const quality of [0.94, 0.82, 0.7]) {
-        const blob = await new Promise<Blob | null>(resolve=>canvas.toBlob(resolve,"image/jpeg",quality));
-        if (blob && blob.size <= 4 * 1024 * 1024) return uploadPoster(blob);
-      }
-      throw new Error("Ảnh sau khi nén vẫn vượt 4 MB. Hãy dán ảnh nhỏ hơn.");
-    } finally { bitmap.close(); }
-  }
   async function pastePoster() {
     let items: ClipboardItems;
     try { items = await navigator.clipboard.read(); }
     catch { pasteBox.current?.focus(); throw new Error("Nhấn ⌘V hoặc Ctrl+V trong ô dán poster."); }
     for (const item of items) {
       const type = item.types.find(value=>posterTypes.includes(value));
-      if (type) return uploadPastedImage(await item.getType(type));
+      if (type) return uploadPoster(await item.getType(type));
     }
     throw new Error("Hãy sao chép ảnh trước khi dán poster.");
   }
@@ -123,7 +104,7 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
         const file = Array.from(event.clipboardData.files).find(item=>item.type.startsWith("image/"))
           ?? Array.from(event.clipboardData.items).find(item=>item.kind==="file" && item.type.startsWith("image/"))?.getAsFile();
         if (!file) { setError("Hãy chọn “Sao chép hình ảnh” thay vì sao chép đường dẫn."); return; }
-        void action(()=>uploadPastedImage(file),"Đã lưu poster.");
+        void action(()=>uploadPoster(file),"Đã lưu poster.");
       }}>
         <p className="text-xs font-semibold">Poster kêu gọi</p>
         {poster ? <a href={posterUrl} target="_blank" rel="noreferrer" title="Mở poster kích thước đầy đủ"><Image src={posterUrl} alt={`Poster kêu gọi ${code}`} width={360} height={480} unoptimized className="max-h-64 w-full rounded-md border bg-white object-contain" /></a> : null}
@@ -132,14 +113,14 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
           placeholder={poster ? "Nhấn vào đây, dán ảnh mới để thay poster (⌘V / Ctrl+V)" : "Nhấn vào đây rồi dán ảnh bằng ⌘V hoặc Ctrl+V"}
           className="block w-full resize-none rounded-md border-2 border-dashed border-emerald-400 bg-white p-3 text-center text-xs leading-5 placeholder:text-emerald-800 focus:outline-2 focus:outline-emerald-600"/>
         <button type="button" className={`${buttonClass} w-full`} disabled={busy || !loaded} onClick={()=>void action(pastePoster,"Đã lưu poster.")}>Dán poster</button>
-        <p className="text-xs text-zinc-500">Ảnh dán được lưu ngay. Ảnh trên 4 MB sẽ được nén tự động.</p>
+        <p className="text-xs text-zinc-500">Ảnh được lưu ngay. Ảnh trên 4 MB sẽ được nén tự động trước khi lưu.</p>
         <label className={`${buttonClass} w-full ${busy || !loaded ? "pointer-events-none opacity-50" : "cursor-pointer"}`}><ImagePlus size={14}/>{poster ? "Đổi poster" : "Tải poster lên"}
           <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy || !loaded} className="sr-only" onChange={event=>{
             const file=event.currentTarget.files?.[0];event.currentTarget.value="";
             if (file) void action(()=>uploadPoster(file),"Đã lưu poster.");
           }}/>
         </label>
-        <p className="text-xs text-zinc-500">JPG, PNG, WebP · tối đa 4 MB</p>
+        <p className="text-xs text-zinc-500">JPG, PNG, WebP · tối đa {posterLimitMB} MB</p>
         {poster ? <>
           <button type="button" className={`${buttonClass} w-full`} disabled={busy} onClick={()=>void action(async()=>{
             if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") throw new Error("Thiết bị chưa hỗ trợ copy ảnh. Hãy tải poster rồi gửi vào Zalo.");
@@ -221,14 +202,37 @@ export function CampaignPromotionActions({campaign}: {campaign: CampaignSummary}
   const style = "inline-flex min-h-8 items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 text-xs font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50";
   return (
     <div className="flex cursor-default flex-wrap items-center gap-2 pt-2" onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()}>
-      {info.poster && <a href={url} target="_blank" rel="noreferrer" title="Xem poster gốc">
-        <Image src={url} alt={`Poster ${campaign.code}`} width={60} height={80} unoptimized className="h-20 w-15 rounded-md border border-zinc-200 bg-zinc-50 object-contain"/>
-      </a>}
+      {info.poster && <PosterPreview url={url} code={campaign.code} />}
       <div className="flex flex-col items-start gap-1">
         {info.poster && <button type="button" className={style} disabled={pending} onClick={()=>void copy(true)}><Copy size={13}/>Copy ảnh</button>}
         {info.hasText && <button type="button" className={style} disabled={pending} onClick={()=>void copy(false)}><Copy size={13}/>Copy nội dung</button>}
       </div>
       {(pending || notice) && <span role="status" className="w-full text-xs text-zinc-600">{pending ? "Đang copy…" : notice}</span>}
     </div>
+  );
+}
+
+function PosterPreview({url, code}: {url: string; code: string}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-label={`Xem poster ${code}`} aria-haspopup="dialog"
+        className="cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-emerald-600"
+        onClick={() => { dialog.current?.showModal(); setOpen(true); }}>
+        <Image src={url} alt={`Poster ${code}`} width={60} height={80} unoptimized
+          className="h-20 w-15 rounded-md border border-zinc-200 bg-zinc-50 object-contain"/>
+      </button>
+      <dialog ref={dialog} aria-label={`Poster ${code}`} onClose={() => setOpen(false)}
+        onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+        className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-zinc-950/90 open:flex open:items-center open:justify-center">
+        <button type="button" aria-label="Đóng poster" onClick={() => dialog.current?.close()}
+          className="absolute right-3 top-2 z-10 rounded-full bg-white p-2 text-zinc-900 hover:bg-zinc-100">
+          <X size={22}/>
+        </button>
+        {open && <Image src={url} alt={`Poster ${code}`} width={1600} height={2200} unoptimized loading="eager"
+          className="h-auto max-h-[calc(100dvh-7rem)] w-auto max-w-[96vw] object-contain"/>}
+      </dialog>
+    </>
   );
 }
