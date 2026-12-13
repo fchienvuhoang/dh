@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { promotionContentSchema, promotionHtml, promotionZaloText } from "./campaign-promotion";
+import { promotionContentSchema, promotionText, promotionRuns, promotionZaloText } from "./campaign-promotion";
 
-test("retains formatting and escapes content when preparing clipboard HTML", () => {
-  const content = [{text:'Kính mời\nhùn phước <script>alert("x")</script>',bold:true,color:"#9f1239",italic:true,underline:true}];
-  const html = promotionHtml(promotionContentSchema.parse(content));
-  assert.match(html,/<strong>/);
-  assert.match(html,/font-weight:700/);
-  assert.match(html,/color:#9f1239/);
-  assert.match(html,/font-style:italic/);
-  assert.match(html,/text-decoration:underline/);
-  assert.match(html,/Kính mời<br>hùn phước/);
-  assert.doesNotMatch(html,/<script>/);
-  assert.match(html,/&lt;script&gt;/);
+test("save, reload and copy preserve blank lines and trailing breaks", () => {
+  const text = "\n🙏 TP29\n\n\n🌾 500 kg\n- Ngân hàng\n- Số tài khoản\n\n";
+  const old = [{text:"\n🙏 ",bold:true},{text:text.slice(4).replaceAll("\n","\r\n")}];
+  const saved = JSON.stringify(promotionRuns(promotionText(old)));
+  const loaded = promotionContentSchema.parse(JSON.parse(saved));
+  assert.deepEqual(loaded, [{text}]);
+  assert.equal(promotionText(loaded), text);
+  assert.equal(promotionZaloText(loaded), text);
+  assert.deepEqual(promotionRuns(""), []);
+});
+
+test("long paragraphs keep emoji intact across storage chunks", () => {
+  const text = "a".repeat(29999) + "🙏\n\nTP29";
+  const runs = promotionContentSchema.parse(promotionRuns(text));
+  assert.equal(runs[1].text, "🙏\n\nTP29");
+  assert.equal(promotionText(runs), text);
 });
 
 test("rejects unsafe style values and oversized content", () => {

@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { Bold, Check, Copy, Download, ImagePlus, Italic, Save, Underline } from "lucide-react";
+import { Check, Copy, Download, ImagePlus, Save } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { promotionContentSchema, promotionHtml, promotionRunsFromHtml, promotionZaloText, type PromotionRun } from "@/lib/campaign-promotion";
+import { promotionContentSchema, promotionRuns, promotionText, promotionZaloText, type PromotionRun } from "@/lib/campaign-promotion";
 import { copyElementAsPng, downloadElementAsPng } from "@/lib/download-element-image";
 
 type Promotion = {content:PromotionRun[]; posterName:string|null; updatedAt:string|null};
@@ -28,9 +28,9 @@ async function posterPng(url:string) {
 }
 
 export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; code:string}) {
-  const editor = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLDivElement>(null);
-  const [content,setContent] = useState<PromotionRun[]>([]);
+  const [text,setText] = useState("");
+  const content = promotionRuns(text);
   const [poster,setPoster] = useState<string|null>(null);
   const [version,setVersion] = useState("");
   const [loaded,setLoaded] = useState(false);
@@ -46,18 +46,12 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
     const controller = new AbortController();
     fetch(endpoint,{signal:controller.signal}).then(response => json<Promotion>(response)).then(data => {
       const runs = promotionContentSchema.parse(data.content);
-      setContent(runs); setPoster(data.posterName); setVersion(data.updatedAt ?? "");
-      if (editor.current) editor.current.innerHTML = promotionHtml(runs);
+      setText(promotionText(runs)); setPoster(data.posterName); setVersion(data.updatedAt ?? "");
       setLoaded(true); setError("");
     }).catch(caught => {if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "Không tải được nội dung.");});
     return () => controller.abort();
   },[endpoint,retry]);
 
-  function changed() {
-    setDirty(true); setMessage("");
-    try {setContent(promotionRunsFromHtml(editor.current?.innerHTML ?? "")); setError("");}
-    catch {setError("Nội dung quá dài. Vui lòng rút gọn trước khi lưu.");}
-  }
   async function action(task:()=>Promise<void>,success:string) {
     setBusy(true);setError("");setMessage("");
     try {await task();setMessage(success);}
@@ -84,19 +78,9 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
     }
     throw new Error("Hãy sao chép ảnh trước khi dán poster.");
   }
-  function format(command:string,value?:string) {
-    editor.current?.focus(); document.execCommand(command,false,value); changed();
-  }
   async function save() {
-    const runs = promotionRunsFromHtml(editor.current?.innerHTML ?? "");
-    await json(await fetch(endpoint,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:runs})}));
-    setContent(runs);setDirty(false);
-  }
-  function copyRich() {
-    if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") throw new Error("Trình duyệt chưa hỗ trợ copy định dạng. Bạn có thể bôi chọn nội dung để copy hoặc dùng Copy ảnh nội dung.");
-    const runs = promotionRunsFromHtml(editor.current?.innerHTML ?? "");
-    const html = `<html><body><!--StartFragment--><div>${promotionHtml(runs)}</div><!--EndFragment--></body></html>`;
-    return navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([runs.map(run=>run.text).join("")],{type:"text/plain"})})]);
+    await json(await fetch(endpoint,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({content})}));
+    setDirty(false);
   }
   const hasContent = content.some(run => run.text.trim());
 
@@ -140,34 +124,20 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
       </div>
       <div className="min-w-0">
         <p className="mb-2 text-xs font-semibold">Nội dung hùn phước</p>
-        <div className="overflow-hidden rounded-md border border-zinc-300 bg-white">
-          <div role="toolbar" aria-label="Định dạng nội dung kêu gọi" className="flex flex-wrap items-center gap-1 border-b bg-zinc-50 p-2">
-            {([{command:"bold",label:"Chữ đậm",Icon:Bold},{command:"italic",label:"Chữ nghiêng",Icon:Italic},{command:"underline",label:"Gạch chân",Icon:Underline}]).map(({command,label,Icon})=><button type="button" key={command} title={label} aria-label={label} disabled={busy || !loaded} className="rounded border border-zinc-200 bg-white p-2 disabled:opacity-50" onMouseDown={event=>event.preventDefault()} onClick={()=>format(command)}><Icon size={15}/></button>)}
-            <span className="mx-1 text-xs text-zinc-500">Màu chữ</span>
-            {([{color:"#27272a",label:"Đen"},{color:"#9f1239",label:"Đỏ"},{color:"#166534",label:"Xanh lá"},{color:"#1d4ed8",label:"Xanh dương"},{color:"#7e22ce",label:"Tím"}]).map(({color,label})=><button type="button" key={color} title={label} aria-label={`Màu ${label}`} disabled={busy || !loaded} className="h-7 w-7 rounded-full border-4 border-white ring-1 ring-zinc-200 disabled:opacity-50" style={{backgroundColor:color}} onMouseDown={event=>event.preventDefault()} onClick={()=>format("foreColor",color)}/>)}
-            <button type="button" className="ml-1 text-xs underline disabled:opacity-50" disabled={busy || !loaded} onMouseDown={event=>event.preventDefault()} onClick={()=>format("removeFormat")}>Bỏ định dạng</button>
-          </div>
-          <div ref={editor} role="textbox" aria-label="Nội dung kêu gọi hùn phước" aria-multiline="true" contentEditable={loaded && !busy} suppressContentEditableWarning
-            className="min-h-52 max-h-96 overflow-y-auto whitespace-pre-wrap break-words p-3 text-sm leading-6 outline-none focus:ring-2 focus:ring-inset focus:ring-emerald-200"
-            onInput={changed}
-            onPaste={event=>{
-              event.preventDefault();
-              try {const html=event.clipboardData.getData("text/html"); const runs=html ? promotionRunsFromHtml(html) : [{text:event.clipboardData.getData("text/plain")}];document.execCommand("insertHTML",false,promotionHtml(runs));changed();}
-              catch {setError("Không dán được nội dung. Hãy thử một đoạn ngắn hơn.");}
-            }}/>
-        </div>
+        <textarea aria-label="Nội dung kêu gọi hùn phước" rows={12} maxLength={100000}
+          disabled={!loaded || busy} value={text}
+          onChange={event=>{setText(event.currentTarget.value);setDirty(true);setMessage("");setError("");}}
+          className="block w-full resize-y rounded-md border border-zinc-300 bg-white p-3 text-sm leading-6 focus:ring-2 focus:ring-emerald-200" />
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" disabled={busy || !loaded || !dirty} className={`${buttonClass} !border-emerald-700 !bg-emerald-700 !text-white`} onClick={()=>void action(save,"Đã lưu nội dung kêu gọi.")}><Save size={14}/>Lưu nội dung</button>
           <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(async()=>{
-            const runs = promotionRunsFromHtml(editor.current?.innerHTML ?? "");
-            await navigator.clipboard.writeText(promotionZaloText(runs));
+            await navigator.clipboard.writeText(promotionZaloText(content));
           },"Đã copy văn bản cho Zalo, giữ xuống dòng và khoảng cách giữa các đoạn.")}><Copy size={14}/>Copy cho Zalo</button>
-          <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(copyRich,"Đã copy nội dung kèm định dạng.")}><Copy size={14}/>Copy có định dạng</button>
           <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(async()=>{if(preview.current) { const details=preview.current.closest("details");if(details) details.open=true;await copyElementAsPng(preview.current); }},"Đã copy ảnh nội dung.")}><Copy size={14}/>Copy ảnh nội dung</button>
           <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(async()=>{if(preview.current) { const details=preview.current.closest("details");if(details) details.open=true;await downloadElementAsPng(preview.current,`${code}-keu-goi`); }},"Đã tải ảnh nội dung.")}><Download size={14}/>Tải ảnh nội dung</button>
         </div>
-        <p className="mt-2 text-xs leading-5 text-zinc-500">Bôi chọn chữ để đổi màu hoặc in đậm. “Copy cho Zalo” chỉ sao chép văn bản và xuống dòng. Với “Copy có định dạng”, định dạng phụ thuộc phiên bản ứng dụng. Dùng ảnh nội dung nếu muốn giữ nguyên cách trình bày.</p>
-        <details className="mt-3 text-xs text-zinc-500"><summary>Xem trước nội dung thành ảnh</summary><div className="mt-2 overflow-x-auto"><div ref={preview} className="w-[480px] max-w-full whitespace-pre-wrap break-words bg-white p-5 text-sm leading-6 text-zinc-800">{content.map((run,index)=><span key={index} style={{fontWeight:run.bold?700:400,fontStyle:run.italic?"italic":"normal",textDecoration:run.underline?"underline":"none",color:run.color}}>{run.text}</span>)}</div></div></details>
+        <p className="mt-2 text-xs leading-5 text-zinc-500">Nội dung được lưu dưới dạng văn bản thuần, giữ nguyên các đoạn và dòng trống.</p>
+        <details className="mt-3 text-xs text-zinc-500"><summary>Xem trước nội dung thành ảnh</summary><div className="mt-2 overflow-x-auto"><div ref={preview} className="w-[480px] max-w-full whitespace-pre-wrap break-words bg-white p-5 text-sm leading-6 text-zinc-800">{text}</div></div></details>
       </div>
     </div>
     {error ? <p role="alert" className="mt-3 text-xs text-rose-700">{error}</p> : null}
