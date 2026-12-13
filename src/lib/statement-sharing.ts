@@ -1,3 +1,4 @@
+import { statementOpening } from "./statement-opening";
 import type { PublicCampaignTransaction } from "@/lib/public-campaign";
 import type { BankScope } from "@/lib/bank-scope";
 import { publicBankOrigin } from "@/lib/bank-scope";
@@ -20,6 +21,7 @@ export function buildShareSummary(bank: BankScope, rows: SharedStatementRow[], s
   const campaigns = [...new Map(rows.flatMap(row=>row.campaigns).map(campaign=>[campaign.code,campaign])).values()];
   const isMetta = bank === "MBBANK";
   if (isMetta) return [
+    statementOpening, "",
     `🌿 HÙN PHƯỚC NGÀY ${date(sentAt.toISOString()).replaceAll("/", ".")}`,
     "Cúng dường vật thực tới Tăng đoàn",
     "",
@@ -38,6 +40,7 @@ export function buildShareSummary(bank: BankScope, rows: SharedStatementRow[], s
     "🌺 Buddhasāsanaṃ Ciraṃ Tiṭṭhatu.",
   ].join("\n");
   return [
+    statementOpening, "",
     `🌿 DANH SÁCH HÙN PHƯỚC NGÀY ${date(sentAt.toISOString()).replaceAll("/", ".")}`,
     ...(isMetta ? ["Cúng dường vật thực tới tăng đoàn"] : campaigns.map(campaign=>campaign.name)),
     "",

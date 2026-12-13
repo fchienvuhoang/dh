@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CampaignSummary } from "./dashboard";
-import { buildCombinedCampaignStatement, selectedStatementCampaigns } from "./campaign-statement";
+import { buildCampaignStatement, buildCombinedCampaignStatement, selectedStatementCampaigns } from "./campaign-statement";
 
 function campaign(code: string, status: CampaignSummary["status"] = "ACTIVE"): CampaignSummary {
   return { id: code, code, name: `Thiện pháp ${code}`, description: null, status, income: 123456, debit: 100, expenses: 100, refunds: 0, balance: 123356, transactionCount: 2, keywords: [] };
@@ -62,7 +62,12 @@ test("preserves the approved statement line breaks without extra blank lines", (
   const first = {...campaign("tp26"), name:"Thiện pháp thứ nhất", income:26325999};
   const second = {...campaign("tp27"), name:"Thiện pháp thứ hai", income:6866000};
   const text = buildCombinedCampaignStatement([first, second], [first.id, second.id], new Date("2026-12-13T10:00:00Z"));
-  const expected = `🏦 SAO KÊ TỔNG HỢP TP26 · TP27 · 13.12.2026
+  const expected = `🙏 Buddhaṃ bhagavantaṃ abhivādemi.
+Dhammaṃ namassāmi.
+Saṅghaṃ namāmi.
+Chúng con thành kính đảnh lễ Phật, Pháp, Tăng.
+
+🏦 SAO KÊ TỔNG HỢP TP26 · TP27 · 13.12.2026
 
 KÍNH CHÚC QUÝ VỊ AN VUI TRONG CHÁNH PHÁP.
 🙏 Dhamma Group cập nhật sao kê của 2 thiện pháp:
@@ -83,4 +88,13 @@ Nguyện phước báu này của tôi là duyên lành đưa đến Niết-bàn
 🌺 Buddhasāsanaṃ ciraṃ tiṭṭhatu.
 Nguyện Giáo pháp của Đức Phật trường tồn lâu dài.`;
   assert.equal(text, expected);
+});
+
+test("opens each standalone statement once and skips fragments", () => {
+  for (const code of ["tp04","tp29"]) {
+    const text = buildCampaignStatement(campaign(code));
+    assert.ok(text.startsWith("🙏 Buddhaṃ bhagavantaṃ abhivādemi."));
+    assert.equal(text.split("Saṅghaṃ namāmi.").length, 2);
+    assert.ok(!buildCampaignStatement(campaign(code), [], true).includes("Saṅghaṃ namāmi."));
+  }
 });

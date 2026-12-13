@@ -1,3 +1,4 @@
+import { statementOpening } from "./statement-opening";
 import { campaignReceptionLabel } from "@/lib/campaign-reception";
 import { publicBankOrigin } from "@/lib/bank-scope";
 import type { CampaignSummary } from "@/lib/dashboard";
@@ -24,7 +25,7 @@ export function buildCampaignStatement(campaign: CampaignSummary, expenses: Stat
 
   if (campaign.bankName !== "MBBANK" && campaign.code.toLocaleLowerCase("vi-VN") === "tp04") {
     return [
-      ...(!bodyOnly ? [`🏦 SAO KÊ ${code} · ${date}`, `🌺 ${name}`, ""] : []),
+      ...(!bodyOnly ? [statementOpening, "", `🏦 SAO KÊ ${code} · ${date}`, `🌺 ${name}`, ""] : []),
       `💰 Tổng hùn phước: ${money(campaign.income)}`,
       `💝 Tổng cúng dường: ${money(campaign.expenses)}`,
       `🌿 Tịnh tài hiện tại: ${money(campaign.balance)}`,
@@ -40,6 +41,7 @@ export function buildCampaignStatement(campaign: CampaignSummary, expenses: Stat
 
   return [
     ...(!bodyOnly ? [
+      statementOpening, "",
       `🏦 SAO KÊ ${code} · ${date}`,
       `🙏 ${campaign.bankName === "MBBANK" ? "Metta" : "Dhamma Group"} · ${name}`, "",
     ] : []),
@@ -118,6 +120,7 @@ export function buildCombinedCampaignStatement(campaigns: CampaignSummary[], ids
   const selected = selectedStatementCampaigns(campaigns, ids);
   if (!selected.length) return "";
   return [
+    statementOpening, "",
     `🏦 SAO KÊ TỔNG HỢP ${selected.map((campaign) => campaign.code.toLocaleUpperCase("vi-VN")).join(" · ")} · ${vietnamDate(now)}`,
     "", statementGreeting,
     `🙏 ${selected[0].bankName === "MBBANK" ? "Metta" : "Dhamma Group"} cập nhật sao kê của ${selected.length} thiện pháp:`,

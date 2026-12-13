@@ -20,6 +20,10 @@ test("MB uses the approved group announcement without transaction details or tot
     {id:"two",transactionDate:"2026-11-17T14:00:00Z",description:"Offering",creditAmount:0,debitAmount:20000,campaigns:[{code:"cdvatthuc",name:"Vật thực"}]},
   ];
   const text=buildShareSummary("MBBANK",rows,new Date("2026-11-17T18:00:00Z"));
+  for (const summary of [text, buildShareSummary("TECHCOMBANK",rows)]) {
+    assert.ok(summary.startsWith("🙏 Buddhaṃ bhagavantaṃ abhivādemi."));
+    assert.equal(summary.split("Chúng con thành kính đảnh lễ Phật, Pháp, Tăng.").length, 2);
+  }
   assert.match(text,/NGÀY 18\.11\.2026/);
   assert.ok(!text.includes("First receipt") && !text.includes("Offering"));
   assert.match(text,/Sādhu Sādhu Anumodana/);
