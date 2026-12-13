@@ -57,3 +57,30 @@ test("compact goods value uses income without adding carryover", () => {
   assert.match(text, /THIỆN PHÁP TP04 \(Đã kết thúc\)/);
   assert.equal(text.split("ℹ️ TVD:").length - 1, 1);
 });
+
+test("preserves the approved statement line breaks without extra blank lines", () => {
+  const first = {...campaign("tp26"), name:"Thiện pháp thứ nhất", income:26325999};
+  const second = {...campaign("tp27"), name:"Thiện pháp thứ hai", income:6866000};
+  const text = buildCombinedCampaignStatement([first, second], [first.id, second.id], new Date("2026-12-13T10:00:00Z"));
+  const expected = `🏦 SAO KÊ TỔNG HỢP TP26 · TP27 · 13.12.2026
+
+KÍNH CHÚC QUÝ VỊ AN VUI TRONG CHÁNH PHÁP.
+🙏 Dhamma Group cập nhật sao kê của 2 thiện pháp:
+ℹ️ TVD: tứ vật dụng hợp luật. Con số bên dưới thể hiện trị giá vật dụng.
+
+1. TP26 — THIỆN PHÁP THỨ NHẤT (Đang nhận)
+🌿 TVD hợp luật: 26.325.999 ₫
+🔎 https://dhamma-group.danasangha.org/thien-phap/tp26
+
+2. TP27 — THIỆN PHÁP THỨ HAI (Đang nhận)
+🌿 TVD hợp luật: 6.866.000 ₫
+🔎 https://dhamma-group.danasangha.org/thien-phap/tp27
+
+🌺 Sādhu! Sādhu! Sādhu!
+Lành thay! Lành thay! Lành thay!
+🌺 Idaṃ me puññaṃ nibbānassa paccayo hotu.
+Nguyện phước báu này của tôi là duyên lành đưa đến Niết-bàn.
+🌺 Buddhasāsanaṃ ciraṃ tiṭṭhatu.
+Nguyện Giáo pháp của Đức Phật trường tồn lâu dài.`;
+  assert.equal(text, expected);
+});

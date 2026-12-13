@@ -121,7 +121,7 @@ export function buildCombinedCampaignStatement(campaigns: CampaignSummary[], ids
     `🏦 SAO KÊ TỔNG HỢP ${selected.map((campaign) => campaign.code.toLocaleUpperCase("vi-VN")).join(" · ")} · ${vietnamDate(now)}`,
     "", statementGreeting,
     `🙏 ${selected[0].bankName === "MBBANK" ? "Metta" : "Dhamma Group"} cập nhật sao kê của ${selected.length} thiện pháp:`,
-    "ℹ️ TVD: tứ vật dụng hợp luật; con số bên dưới thể hiện trị giá vật dụng.", "",
+    "ℹ️ TVD: tứ vật dụng hợp luật. Con số bên dưới thể hiện trị giá vật dụng.", "",
     ...selected.flatMap((campaign, index) => [
       `${index + 1}. ${campaign.code.toLocaleUpperCase("vi-VN")} — ${campaign.name.trim().toLocaleUpperCase("vi-VN")} (${campaignReceptionLabel(campaign, now)})`,
       `🌿 TVD hợp luật: ${money(campaign.income)}`,
