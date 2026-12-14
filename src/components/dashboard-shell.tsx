@@ -47,6 +47,7 @@ import type {
 import { buildCampaignStatement, buildCombinedCampaignStatement, formatTp04ExpenseDescription, selectedStatementCampaigns, shortVietnamDate } from "@/lib/campaign-statement";
 import { normalizeTransferText, splitKeywords } from "@/lib/text";
 import { TRANSFER_BILLS_ENABLED } from "@/lib/features";
+import { nextCampaignDefaults } from "@/lib/campaign-defaults";
 
 type Props = { bank: BankScope };
 
@@ -64,6 +65,7 @@ type ImportResponse = {
 type CampaignModalState =
   | {
       mode: "create";
+      defaults: ReturnType<typeof nextCampaignDefaults>;
     }
   | {
       mode: "edit";
@@ -527,7 +529,7 @@ function Dashboard({ data, revision, overviewError }: { data: DashboardData; rev
             <div className="flex flex-col gap-3 xl:w-80">
               <button
                 type="button"
-                onClick={() => setCampaignModal({ mode: "create" })}
+                onClick={() => setCampaignModal({ mode: "create", defaults: nextCampaignDefaults(data.campaigns) })}
                 className="inline-flex items-center justify-center gap-2 rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
               >
                 <Plus className="h-4 w-4" />
@@ -2302,7 +2304,7 @@ function CampaignModal({
           onSubmit={(event) => (campaign ? onUpdate(event, campaign.id) : onCreate(event))}
         >
           <div className="grid gap-4 md:grid-cols-2">
-            <Input name="code" label="Mã" defaultValue={campaign?.code ?? ""} placeholder="cntt10" required />
+            <Input name="code" label="Mã" defaultValue={campaign?.code ?? (state.mode === "create" ? state.defaults.code : "")} placeholder="TP31" required />
             <Select name="status" label="Trạng thái" defaultValue={campaign?.status ?? "ACTIVE"}>
               <option value="ACTIVE">Đang chạy</option>
               <option value="PAUSED">Tạm dừng</option>
@@ -2320,8 +2322,8 @@ function CampaignModal({
             name="keywords"
             label="Từ khóa"
             rows={5}
-            defaultValue={campaign?.keywords.map((keyword) => keyword.keyword).join("\n") ?? ""}
-            placeholder={"cntt10\nchùa tam tạng 10\ncung duong y ao"}
+            defaultValue={campaign?.keywords.map((keyword) => keyword.keyword).join("\n") ?? (state.mode === "create" ? state.defaults.keywords : "")}
+            placeholder={"thien phap 31\nthien phap tp31"}
           />
           <Input name="endDate" type="date" label="Nhận hùn phước đến hết ngày" defaultValue={campaignEndDateInput(campaign?.endDate)} />
           <p className="text-xs leading-5 text-zinc-500">Để trống nếu chưa có hạn nhận. Nhận đến 23:59 ngày đã chọn, theo giờ Việt Nam; sau đó sao kê hiển thị “Đã kết thúc”.</p>
