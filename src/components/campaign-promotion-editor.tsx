@@ -149,7 +149,7 @@ export function CampaignPromotionEditor({campaignId, code}:{campaignId:string; c
           <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(async()=>{if(preview.current) { const details=preview.current.closest("details");if(details) details.open=true;await copyElementAsPng(preview.current); }},"Đã copy ảnh nội dung.")}><Copy size={14}/>Copy ảnh nội dung</button>
           <button type="button" disabled={busy || !loaded || !hasContent} className={buttonClass} onClick={()=>void action(async()=>{if(preview.current) { const details=preview.current.closest("details");if(details) details.open=true;await downloadElementAsPng(preview.current,`${code}-keu-goi`); }},"Đã tải ảnh nội dung.")}><Download size={14}/>Tải ảnh nội dung</button>
         </div>
-        <p className="mt-2 text-xs leading-5 text-zinc-500">Nội dung được lưu dưới dạng văn bản thuần, giữ nguyên các đoạn và dòng trống.</p>
+        <p className="mt-2 text-xs leading-5 text-zinc-500">Nội dung được lưu dưới dạng văn bản thuần, giữ nguyên các đoạn và dòng trống. Khi copy cho Zalo, tự thêm @All ở cuối nếu nội dung chưa có.</p>
         <details className="mt-3 text-xs text-zinc-500"><summary>Xem trước nội dung thành ảnh</summary><div className="mt-2 overflow-x-auto"><div ref={preview} className="w-[480px] max-w-full whitespace-pre-wrap break-words bg-white p-5 text-sm leading-6 text-zinc-800">{text}</div></div></details>
       </div>
     </div>

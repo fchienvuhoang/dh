@@ -9,7 +9,7 @@ test("save, reload and copy preserve blank lines and trailing breaks", () => {
   const loaded = promotionContentSchema.parse(JSON.parse(saved));
   assert.deepEqual(loaded, [{text}]);
   assert.equal(promotionText(loaded), text);
-  assert.equal(promotionZaloText(loaded), text);
+  assert.equal(promotionZaloText(loaded), `${text}@All`);
   assert.deepEqual(promotionRuns(""), []);
 });
 
@@ -28,5 +28,12 @@ test("rejects unsafe style values and oversized content", () => {
 
 test("Zalo copy keeps paragraph breaks and removes Markdown from TP29", () => {
   const runs = [{text:"🙏 **TP29**\\\r\n\\\r\n🌾 "}, {text:"500 kg",bold:true}, {text:"\\\nTP29 – [Họ tên] – [SĐT]"}];
-  assert.equal(promotionZaloText(runs), "🙏 TP29\n\n🌾 500 kg\nTP29 – [Họ tên] – [SĐT]");
+  assert.equal(promotionZaloText(runs), "🙏 TP29\n\n🌾 500 kg\nTP29 – [Họ tên] – [SĐT]\n\n@All");
+});
+
+test("Zalo copy adds @All once and leaves empty content empty", () => {
+  assert.equal(promotionZaloText(promotionRuns("Kính mời hùn phước")), "Kính mời hùn phước\n\n@All");
+  for (const text of ["@All\nKính mời", "Kính mời\n\n@All", "@all Kính mời", "", "\n"]) {
+    assert.equal(promotionZaloText(promotionRuns(text)), text);
+  }
 });

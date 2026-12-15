@@ -29,7 +29,9 @@ export function promotionRuns(text: string): PromotionRun[] {
 }
 
 export function promotionZaloText(runs: PromotionRun[]) {
-  return promotionText(runs)
+  const text = promotionText(runs)
     .replace(/\\[ \t]*(?=\n|$)/g, "")
     .replace(/\*\*([^*\n]+)\*\*/g, "$1");
+  if (!text.trim() || /@all\b/i.test(text)) return text;
+  return `${text}${text.endsWith("\n\n") ? "" : text.endsWith("\n") ? "\n" : "\n\n"}@All`;
 }
