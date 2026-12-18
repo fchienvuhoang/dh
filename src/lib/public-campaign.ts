@@ -1,3 +1,4 @@
+import { allocatedExpenses } from "./allocated-expenses";
 import { activeBankTransactionWhere, getBankLedger, ledgerOpeningForCampaign } from "@/lib/bank-ledger";
 import { type BankScope } from "@/lib/bank-scope";
 import { revalidateTag, unstable_cache } from "next/cache";
@@ -8,7 +9,7 @@ import { redactPhoneNumbers } from "@/lib/privacy";
 import { makeCampaignCode } from "@/lib/text";
 import { TRANSFER_BILLS_ENABLED } from "@/lib/features";
 
-const PUBLIC_CAMPAIGN_DATA_CACHE_VERSION = "campaign-transfer-v13";
+const PUBLIC_CAMPAIGN_DATA_CACHE_VERSION = "campaign-split-expenses-v14";
 const PUBLIC_CAMPAIGN_LIST_TAG = "public-campaign-list";
 
 export type ActivePublicCampaign = {
@@ -168,7 +169,7 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
   const ledger = await getBankLedger(bank);
   const bankWhere = await activeBankTransactionWhere(bank);
   const openingBalance = ledgerOpeningForCampaign(ledger, campaign.id);
-  const [transactionSums, refundSums, allocationSums, transactions, allocations, bills, donations] = await Promise.all([
+  const [transactionSums, refundSums, allocationSums, transactions, allocations, bills, donations, splitExpenses] = await Promise.all([
     prisma.bankTransaction.aggregate({
       where: {
         ...bankWhere,
@@ -187,7 +188,7 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
       _count: true,
     }),
     prisma.transactionAllocation.aggregate({
-      where: { campaignId: campaign.id, transaction: bankWhere },
+      where: { campaignId: campaign.id, transaction: { ...bankWhere, creditAmount: {gt:0} } },
       _sum: { amount: true },
       _count: true,
     }),
@@ -236,6 +237,7 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
         amount: true,
         transaction: {
           select: {
+            debitAmount: true,
             transactionDate: true,
             createdAt: true,
             statementRow: true,
@@ -262,12 +264,13 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
       select: { id: true, description: true, debitAmount: true, transactionDate: true },
       orderBy: [{ transactionDate: "desc" }, { createdAt: "desc" }, { statementRow: "desc" }],
     }),
+    allocatedExpenses(campaign.id, bankWhere),
   ]);
 
   const grossIncome =
     decimalToNumber(transactionSums._sum.creditAmount) +
     decimalToNumber(allocationSums._sum.amount);
-  const expenses = decimalToNumber(transactionSums._sum.debitAmount);
+  const expenses = decimalToNumber(transactionSums._sum.debitAmount) + splitExpenses.reduce((sum,row)=>sum+row.amount,0);
   const refunds = decimalToNumber(refundSums._sum.debitAmount);
   const income = grossIncome - refunds;
   const publicTransactions: PublicCampaignTransaction[] = [
@@ -298,8 +301,8 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
       createdAt: allocation.transaction.createdAt.toISOString(),
       statementRow: allocation.transaction.statementRow,
       description: redactPhoneNumbers(allocation.transaction.description),
-      debitAmount: 0,
-      creditAmount: decimalToNumber(allocation.amount),
+      debitAmount: Number(allocation.transaction.debitAmount) > 0 ? Number(allocation.amount) : 0,
+      creditAmount: Number(allocation.transaction.debitAmount) > 0 ? 0 : Number(allocation.amount),
       outflowType: "DONATION" as const,
       refundLinks: allocation.transaction.receivedRefundLinks.map((link) => ({
         amount: decimalToNumber(link.amount),
@@ -332,14 +335,14 @@ async function loadPublicCampaignData(code: string, bank: BankScope): Promise<Pu
     expenses,
     refunds,
     balance: openingBalance + income - expenses,
-    transactionCount: transactionSums._count + allocationSums._count,
+    transactionCount: transactionSums._count + allocationSums._count + splitExpenses.length,
     transactions: publicTransactions,
-    donations: donations.map((transaction) => ({
+    donations: [...donations.map((transaction) => ({
       id: transaction.id,
       title: redactPhoneNumbers(transaction.description),
       amount: decimalToNumber(transaction.debitAmount),
       transactionDate: transaction.transactionDate.toISOString(),
-    })),
+    })), ...splitExpenses.map(row => ({ ...row, title: row.description }))].sort((a,b)=>b.transactionDate.localeCompare(a.transactionDate)),
     bills: bills.map((bill) => ({
       transactionId: bill.transactionId,
       title: bill.title ? redactPhoneNumbers(bill.title) : null,

@@ -605,6 +605,7 @@ function Dashboard({ data, revision, overviewError }: { data: DashboardData; rev
                 {debits.data ? <>
                 <TransactionPagination data={debits.data} onPage={setDebitPage}/>
                 <DebitTransactionTable
+                  onSplit={setAllocationTransaction}
                   bank={data.selectedBank}
                   transactions={debits.data.transactions}
                   campaigns={data.campaigns}
@@ -946,7 +947,7 @@ function TransactionTable({
                         Đang lưu...
                       </span>
                     ) : null}
-                    {transaction.creditAmount > 0 ? (
+                    {transaction.creditAmount > 0 || (transaction.debitAmount > 0 && transaction.outflowType === "DONATION") ? (
                       <button
                         type="button"
                         disabled={pendingTransactionId === transaction.id || busy}
@@ -954,7 +955,7 @@ function TransactionTable({
                         className="inline-flex items-center gap-1 rounded-md border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-100 disabled:opacity-50"
                       >
                         <Plus className="h-3.5 w-3.5" />
-                        Chia
+                        {transaction.debitAmount > 0 ? "Chia khoản chi" : "Chia"}
                       </button>
                     ) : null}
                   </div>
@@ -1178,6 +1179,7 @@ function DebitTransactionTable({
   campaigns,
   pendingTransactionId,
   onAssign,
+  onSplit,
   onLinkRefund,
 }: {
   bank: BankScope;
@@ -1185,6 +1187,7 @@ function DebitTransactionTable({
   campaigns: CampaignSummary[];
   pendingTransactionId: string | null;
   onAssign: (transactionId: string, campaignId: string | null, outflowType?: "DONATION" | "REFUND") => void;
+  onSplit: (transaction: TransactionSummary) => void;
   onLinkRefund: (transaction: TransactionSummary) => void;
 }) {
   const sortedCampaigns = sortCampaignsForSelection(campaigns);
@@ -1234,7 +1237,9 @@ function DebitTransactionTable({
                   {money(transaction.debitAmount)}
                 </td>
                 <td data-label="Thiện pháp" className="px-3 py-2 align-top">
-                  {transaction.campaign ? (
+                  {transaction.allocations.length ? transaction.allocations.map(item => (
+                    <div key={item.id} className="text-xs font-medium text-emerald-800">{item.campaign.code}: {money(item.amount)}</div>
+                  )) : transaction.campaign ? (
                     <span className="inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700">
                       {transaction.campaign.code}
                     </span>
@@ -1264,7 +1269,7 @@ function DebitTransactionTable({
                 <td data-label="Gán / liên kết" className="px-3 py-2 align-top">
                   <div className="flex flex-col items-start gap-2">
                     <SearchableCampaignSelect campaigns={sortedCampaigns} value={transaction.campaign?.id ?? ""}
-                      label={`Gán thiện pháp cho khoản chi ${transaction.id}`} placeholder="Chưa gán"
+                      label={`Gán thiện pháp cho khoản chi ${transaction.id}`} placeholder={transaction.allocations.length ? "Đã chia" : "Chưa gán"}
                       disabled={pendingTransactionId === transaction.id}
                       onChange={(value) => onAssign(transaction.id, value || null, transaction.outflowType)} />
                     {pendingTransactionId === transaction.id ? (
@@ -1273,6 +1278,10 @@ function DebitTransactionTable({
                         Đang lưu...
                       </span>
                     ) : null}
+                    {transaction.outflowType === "DONATION" && (
+                      <button type="button" disabled={pendingTransactionId === transaction.id} onClick={() => onSplit(transaction)}
+                        className="rounded-md border border-sky-200 bg-sky-50 px-2 py-1.5 text-xs font-medium text-sky-700">Chia khoản chi</button>
+                    )}
                     {transaction.outflowType === "REFUND" && transaction.campaign ? (
                       <button
                         type="button"
@@ -1643,28 +1652,29 @@ function AllocationModal({
     allocations: { campaignId: string; amount: number }[],
   ) => Promise<void>;
 }) {
+  const isExpense = transaction.debitAmount > 0;
+  const total = isExpense ? transaction.debitAmount : transaction.creditAmount;
   const availableCampaigns = sortCampaignsForSelection(
-    campaigns.filter((campaign) => campaign.status !== "COMPLETED"),
+    campaigns.filter(campaign => isExpense || campaign.status !== "COMPLETED"),
   );
-  const [rows, setRows] = useState<AllocationRow[]>(() =>
-    transaction.allocations.length >= 2
-      ? transaction.allocations.map((allocation) => ({
-          campaignId: allocation.campaign.id,
-          amount: String(allocation.amount),
-        }))
-      : [
-          { campaignId: "", amount: "" },
-          { campaignId: "", amount: "" },
-        ],
-  );
+  const [rows, setRows] = useState<AllocationRow[]>(() => {
+    if (transaction.allocations.length >= 2) return transaction.allocations.map(item => ({
+      campaignId: item.campaign.id, amount: String(item.amount),
+    }));
+    if (isExpense && transaction.suggestedSplit) return transaction.suggestedSplit.map(item => ({
+      campaignId: availableCampaigns.find(c => c.code.toUpperCase() === item.code)?.id ?? "",
+      amount: String(item.amount),
+    }));
+    return [{ campaignId: "", amount: "" }, { campaignId: "", amount: "" }];
+  });
   const allocatedTotal = rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-  const remaining = transaction.creditAmount - allocatedTotal;
+  const remaining = total - allocatedTotal;
   const selectedCampaignIds = rows.map((row) => row.campaignId).filter(Boolean);
   const isValid =
     rows.length >= 2 &&
     rows.every((row) => row.campaignId && Number(row.amount) > 0) &&
     new Set(selectedCampaignIds).size === selectedCampaignIds.length &&
-    Math.round(allocatedTotal * 100) === Math.round(transaction.creditAmount * 100);
+    Math.round(allocatedTotal * 100) === Math.round(total * 100);
 
   function updateRow(index: number, patch: Partial<AllocationRow>) {
     setRows((current) =>
@@ -1678,9 +1688,9 @@ function AllocationModal({
       <div className="w-full max-w-2xl rounded-md border border-zinc-200 bg-white shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-zinc-200 px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold text-zinc-950">Chia giao dịch cho nhiều thiện pháp</h2>
+            <h2 className="text-base font-semibold text-zinc-950">{isExpense ? "Chia khoản chi" : "Chia giao dịch"} cho nhiều thiện pháp</h2>
             <p className="mt-1 text-sm text-zinc-500">
-              Số tiền giao dịch: <strong className="text-zinc-900">{money(transaction.creditAmount)}</strong>
+              Số tiền giao dịch: <strong className="text-zinc-900">{money(total)}</strong>
             </p>
           </div>
           <button

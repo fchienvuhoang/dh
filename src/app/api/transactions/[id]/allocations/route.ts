@@ -14,7 +14,7 @@ const allocationSchema = z.object({
   allocations: z.array(
     z.object({
       campaignId: z.string().min(1),
-      amount: z.number().positive(),
+      amount: z.number().positive().multipleOf(0.01),
     }),
   ).min(2),
 });
@@ -44,7 +44,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
         account: { select: { bankName: true } },
         campaign: { select: { code: true } },
         allocations: { include: { campaign: { select: { code: true } } } },
-        _count: { select: { receivedRefundLinks: true } },
+        _count: { select: { receivedRefundLinks: true, refundLinks: true, bills: true } },
       },
     });
     if (!transaction) {
@@ -52,9 +52,12 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     }
 
     const creditAmount = Number(transaction.creditAmount);
-    if (creditAmount <= 0) {
+    const debit = Number(transaction.debitAmount);
+    const isExpense = debit > 0;
+    const total = isExpense ? debit : creditAmount;
+    if ((creditAmount > 0) === isExpense || transaction.outflowType === "REFUND" || transaction._count.refundLinks || transaction._count.bills) {
       return NextResponse.json(
-        { error: "Chỉ có thể chia giao dịch tiền vào." },
+        { error: "Chỉ chia khoản thu hoặc chi cúng dường chưa gắn bill hay liên kết hoàn." },
         { status: 400 },
       );
     }
@@ -66,15 +69,15 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     }
 
     const allocatedAmount = body.allocations.reduce((sum, allocation) => sum + allocation.amount, 0);
-    if (toMinorUnits(allocatedAmount) !== toMinorUnits(creditAmount)) {
+    if (toMinorUnits(allocatedAmount) !== toMinorUnits(total)) {
       return NextResponse.json(
-        { error: `Tổng tiền phân bổ phải bằng ${creditAmount.toLocaleString("vi-VN")} ₫.` },
+        { error: `Tổng tiền phân bổ phải bằng ${total.toLocaleString("vi-VN")} ₫.` },
         { status: 400 },
       );
     }
 
     const campaigns = await prisma.campaign.findMany({
-      where: { id: { in: campaignIds }, status: { not: "COMPLETED" } },
+      where: { id: { in: campaignIds }, ...(isExpense ? {} : {status: { not: "COMPLETED" as const }}) },
       select: { id: true, code: true, bankName: true },
     });
     if (campaigns.length !== campaignIds.length) {
@@ -96,7 +99,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
         })),
       });
       await tx.bankTransaction.update({
-        where: { id },
+        where: { id, updatedAt: transaction.updatedAt },
         data: {
           campaignId: null,
           matchedKeyword: "Chia cho nhiều thiện pháp",

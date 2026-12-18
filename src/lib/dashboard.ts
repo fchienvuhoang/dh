@@ -104,6 +104,7 @@ export type TransactionSummary = {
     code: string;
     name: string;
   } | null;
+  suggestedSplit?: {code:string; amount:number}[];
   allocations: {
     id: string;
     amount: number;
@@ -139,7 +140,7 @@ async function getDashboardStateAttempt(attempt: number, bank: BankScope): Promi
       campaigns,
       transactionSums,
       refundSums,
-      allocationSums,
+      allocationSums, expenseSums,
       overallTransactionSums,
       unmatchedIncome,
       unmatchedDebit,
@@ -183,7 +184,13 @@ async function getDashboardStateAttempt(attempt: number, bank: BankScope): Promi
         _count: { _all: true },
       }),
       prisma.transactionAllocation.groupBy({
-        where: { campaign: { bankName: bank }, transaction: bankWhere },
+        where: { campaign: { bankName: bank }, transaction: { ...bankWhere, creditAmount: { gt: 0 } } },
+        by: ["campaignId"],
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      prisma.transactionAllocation.groupBy({
+        where: { campaign: { bankName: bank }, transaction: { ...bankWhere, debitAmount: { gt: 0 }, outflowType: "DONATION" } },
         by: ["campaignId"],
         _sum: { amount: true },
         _count: { _all: true },
@@ -283,7 +290,8 @@ async function getDashboardStateAttempt(attempt: number, bank: BankScope): Promi
       const allocation = allocationsByCampaign.get(campaign.id);
       const refund = refundsByCampaign.get(campaign.id);
       const grossIncome = (tx?.income ?? 0) + (allocation?.income ?? 0);
-      const debit = tx?.debit ?? 0;
+      const allocatedExpense = expenseSums.find(item => item.campaignId === campaign.id);
+      const debit = (tx?.debit ?? 0) + decimalToNumber(allocatedExpense?._sum.amount);
       const expensesAmount = debit;
       const refunds = refund?.amount ?? 0;
       const income = grossIncome - refunds;
@@ -308,7 +316,7 @@ async function getDashboardStateAttempt(attempt: number, bank: BankScope): Promi
         expenses: expensesAmount,
         refunds,
         balance: ledgerOpeningForCampaign(ledger, campaign.id) + income - expensesAmount,
-        transactionCount: (tx?.count ?? 0) + (refund?.count ?? 0) + (allocation?.count ?? 0),
+        transactionCount: (tx?.count ?? 0) + (refund?.count ?? 0) + (allocation?.count ?? 0) + (allocatedExpense?._count._all ?? 0),
         keywords: campaign.keywords.map((keyword) => ({
           id: keyword.id,
           keyword: keyword.keyword,

@@ -1,3 +1,4 @@
+import { allocatedExpenses } from "@/lib/allocated-expenses";
 import { activeBankTransactionWhere } from "@/lib/bank-ledger";
 import { bankScope } from "@/lib/bank-scope";
 import { NextResponse } from "next/server";
@@ -19,12 +20,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     }));
 
     return NextResponse.json({
-      transactions: transactions.map((transaction) => ({
+      transactions: [...transactions.map((transaction) => ({
         id: transaction.id,
         transactionDate: transaction.transactionDate.toISOString(),
         description: redactPhoneNumbers(transaction.description),
         amount: decimalToNumber(transaction.debitAmount),
-      })),
+      })), ...await allocatedExpenses(id, bankWhere)].sort((a,b)=>b.transactionDate.localeCompare(a.transactionDate)),
     });
   } catch (error) {
     return apiError(error);

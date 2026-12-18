@@ -38,7 +38,7 @@ export async function getReadonlyDashboardData(bank: BankScope = "TECHCOMBANK"):
   const prisma = getPrisma();
   const ledger = await getBankLedger(bank);
   const bankWhere = { ...transactionBankWhere(bank), ...(ledger ? { transactionDate: { gte: ledger.trackingFrom } } : {}) };
-  const [campaigns, transactionSums, refundSums, allocationSums, bankAccount, latestImport] = await Promise.all([
+  const [campaigns, transactionSums, refundSums, allocationSums, expenseSums, bankAccount, latestImport] = await Promise.all([
     prisma.campaign.findMany({
       where: { bankName: bank },
       select: {
@@ -61,7 +61,13 @@ export async function getReadonlyDashboardData(bank: BankScope = "TECHCOMBANK"):
       _sum: { debitAmount: true },
     }),
     prisma.transactionAllocation.groupBy({
-      where: { campaign: { bankName: bank }, transaction: bankWhere },
+      where: { campaign: { bankName: bank }, transaction: { ...bankWhere, creditAmount: { gt: 0 } } },
+      by: ["campaignId"],
+      _sum: { amount: true },
+      _count: { _all: true },
+    }),
+    prisma.transactionAllocation.groupBy({
+      where: { campaign: { bankName: bank }, transaction: { ...bankWhere, debitAmount: { gt: 0 }, outflowType: "DONATION" } },
       by: ["campaignId"],
       _sum: { amount: true },
       _count: { _all: true },
@@ -103,14 +109,16 @@ export async function getReadonlyDashboardData(bank: BankScope = "TECHCOMBANK"):
     const refund = refundSums.find((item) => item.campaignId === campaign.id);
     const allocatedIncome = decimalToNumber(allocation?._sum.amount);
     const refunds = decimalToNumber(refund?._sum.debitAmount);
-    const allocationCount = allocation?._count._all ?? 0;
+    const allocatedExpense = expenseSums.find(item => item.campaignId === campaign.id);
+    const expenses = (sums?.expenses ?? 0) + decimalToNumber(allocatedExpense?._sum.amount);
+    const allocationCount = (allocation?._count._all ?? 0) + (allocatedExpense?._count._all ?? 0);
     const income = (sums?.income ?? 0) + allocatedIncome - refunds;
     return {
       ...campaign,
       income,
-      expenses: sums?.expenses ?? 0,
+      expenses,
       refunds,
-      balance: ledgerOpeningForCampaign(ledger, campaign.id) + income - (sums?.expenses ?? 0),
+      balance: ledgerOpeningForCampaign(ledger, campaign.id) + income - expenses,
       transactionCount: (sums?.transactionCount ?? 0) + allocationCount,
     };
   });

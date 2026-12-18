@@ -1,3 +1,4 @@
+import { expenseSuggestion } from "./expense-suggestion";
 import type { Prisma } from "@prisma/client";
 import type { BankScope } from "@/lib/bank-scope";
 import { activeBankTransactionWhere } from "@/lib/bank-ledger";
@@ -59,10 +60,10 @@ export async function getTransactionPage(query: TransactionQuery): Promise<Trans
     skip: (page - 1) * query.pageSize, take: query.pageSize,
   }));
   return { total, page, pageSize: query.pageSize, shareCounts: { all, shared, unshared: all - shared }, transactions: rows.map(row => ({
-    ...row, transactionDate: row.transactionDate.toISOString(), createdAt: row.createdAt.toISOString(),
+    ...row, suggestedSplit: expenseSuggestion(query.bank, row), transactionDate: row.transactionDate.toISOString(), createdAt: row.createdAt.toISOString(),
     shareBatch: row.shareBatch ? { id: row.shareBatch.id, sentAt: row.shareBatch.sentAt.toISOString() } : null,
     creditAmount: Number(row.creditAmount), debitAmount: Number(row.debitAmount), balanceAfter: row.balanceAfter == null ? null : Number(row.balanceAfter),
     allocations: row.allocations.map(item => ({ id: item.id, amount: Number(item.amount), campaign: item.campaign })),
     refundLinks: row.refundLinks.map(item => ({ id: item.id, amount: Number(item.amount), originalTransaction: { ...item.originalTransaction, transactionDate: item.originalTransaction.transactionDate.toISOString(), creditAmount: Number(item.originalTransaction.creditAmount) } })),
-  })).map(({id,transactionDate,createdAt,statementRow,description,detail,debitAmount,creditAmount,outflowType,balanceAfter,matchedKeyword,classificationStatus,campaign,allocations,refundLinks,shareBatch})=>({id,transactionDate,createdAt,statementRow,description,detail,debitAmount,creditAmount,outflowType,balanceAfter,matchedKeyword,classificationStatus,campaign,allocations,refundLinks,shareBatch})) };
+  })).map(({id,transactionDate,createdAt,statementRow,description,detail,debitAmount,creditAmount,outflowType,balanceAfter,matchedKeyword,classificationStatus,campaign,allocations,refundLinks,shareBatch,suggestedSplit})=>({id,transactionDate,createdAt,statementRow,description,detail,debitAmount,creditAmount,outflowType,balanceAfter,matchedKeyword,classificationStatus,campaign,allocations,refundLinks,shareBatch,suggestedSplit})) };
 }
